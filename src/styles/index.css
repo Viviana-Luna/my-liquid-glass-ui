@@ -1,0 +1,110 @@
+/**
+ * My Liquid Glass UI 预编译样式入口：
+ * 仅引入 Tailwind v4 的 theme 与 utilities 层（刻意不引入 preflight 全局重置层），
+ * 因此打包产出的 dist/style.css 只包含组件实际用到的工具类，装入 MyDSH 或任意 Ant Design / Element 项目
+ * 时既无需消费方安装 Tailwind，也绝不会重置宿主项目的全局标签、边框或字体基线。
+ */
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+@source "../liquid-glass";
+@source "../provider";
+@source "../extensions";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-mlg-theme="dark"], [data-mlg-theme="dark"] *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
+
+:root {
+  --mlg-accent: #0066ff;
+}
+
+/* 确保仅在组件库宿主元素内部将按钮边框归零，替代未引入的全局 preflight button border 重置 */
+[data-glass-host],
+[data-glass-host] button,
+button[data-glass-host] {
+  border-style: solid;
+  box-sizing: border-box;
+}
+:where(button[data-glass-host]:not([class*="border"])) {
+  border-width: 0;
+}
+
+/* 骨架屏高光扫掠动画 */
+@keyframes mlg-shimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.mlg-shimmer-bar {
+  animation: mlg-shimmer 1.75s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* 推理强度选择条流光幻彩背景动画 */
+@keyframes mlg-iridescent-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.mlg-iridescent-aura {
+  background-size: 300% 300%;
+  animation: mlg-iridescent-flow var(--mlg-aura-speed, 4s) ease infinite;
+}
+
+/* 文本交叉模糊升降切换动画 */
+@keyframes mlg-swap-in {
+  from {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, 55%, 0);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes mlg-swap-out {
+  from {
+    opacity: 1;
+    filter: blur(0);
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    opacity: 0;
+    filter: blur(5px);
+    transform: translate3d(0, -55%, 0);
+  }
+}
+
+.mlg-text-swap-in {
+  animation: mlg-swap-in var(--mlg-roll-dur, 420ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.mlg-text-swap-out {
+  animation: mlg-swap-out var(--mlg-roll-dur, 420ms) cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mlg-shimmer-bar,
+  .mlg-iridescent-aura {
+    animation: none;
+  }
+  .mlg-text-swap-in,
+  .mlg-text-swap-out {
+    animation-duration: 120ms;
+    filter: none !important;
+    transform: none !important;
+  }
+}

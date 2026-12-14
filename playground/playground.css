@@ -1,0 +1,16 @@
+@import "tailwindcss";
+@source "../src";
+@source "./";
+
+@custom-variant dark (&:where(.dark, .dark *, [data-mlg-theme="dark"], [data-mlg-theme="dark"] *));
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC',
+    'Inter', sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
