@@ -5,10 +5,14 @@ import {
   GlassAvatarGroup,
   GlassBreadcrumb,
   GlassButton,
+  GlassContextMenu,
   GlassDrawer,
   GlassEmpty,
   GlassKbd,
+  GlassMessageBubble,
+  GlassMessageNotice,
   GlassModelSelector,
+  GlassNavMenu,
   GlassNumberInput,
   GlassNumberRoll,
   GlassPagination,
@@ -19,7 +23,12 @@ import {
   GlassTag,
   GlassTextarea,
   GlassTextSwap,
+  GlassThinkingBlock,
   GlassTimeline,
+  GlassToolCall,
+  GlassToolCallCode,
+  GlassToolCallFields,
+  GlassToolCallMeta,
   GlassTooltip,
   GlassTree,
   Icon,
@@ -230,6 +239,10 @@ export function PartThreeSections({
   const [selectedRows, setSelectedRows] = useState<string[]>(['s-101'])
   const [page, setPage] = useState(3)
   const [showEmptyDemo, setShowEmptyDemo] = useState(false)
+  const [activeNavDemo, setActiveNavDemo] = useState('general')
+  const [showRawToolDemo, setShowRawToolDemo] = useState(false)
+  const [showRawBashDemo, setShowRawBashDemo] = useState(false)
+  const [copiedBashDemo, setCopiedBashDemo] = useState(false)
 
   const toggleTag = (id: string) => {
     setSelectedTags(prev => (prev.includes(id) ? prev.filter(t => t !== id) : [...prev, id]))
@@ -989,6 +1002,206 @@ export function PartThreeSections({
               <GlassReasoningBar
                 value={standaloneEffort}
                 onValueChange={setStandaloneEffort}
+              />
+            </div>
+          </div>
+        </SectionCard>
+      )}
+
+      {/* 38. Message Bubble & Notice */}
+      {shouldShow('message-bubble') && (
+        <SectionCard
+          id="message-bubble"
+          number="38"
+          title="Message Bubble & Turn Notice"
+          tag="Restrained HIG"
+          subtitle="Asymmetric-corner frosted user bubble with WebGL2 refraction, quiet assistant prose surface, and semantic turn notices."
+          isDark={isDark}
+        >
+          <div className="mx-auto flex max-w-2xl flex-col gap-4 py-2">
+            <GlassMessageBubble
+              role="user"
+              timestamp="14:22:08"
+              actionsVisibility="always"
+              actions={<span className="opacity-65">Copied</span>}
+            >
+              请把桌面端里的 Ant Design 组件逐步替换成我们自己的液态玻璃组件，注意风格保持克制通透。
+            </GlassMessageBubble>
+
+            <GlassMessageBubble role="assistant" timestamp="14:22:14">
+              已完成对话气泡与工具调用卡片的光学封装，浅色模式使用高纯度柔白磨砂，深色模式仅保留冷灰玻璃与极细内高光描边，确保长对话阅读安静清晰。
+            </GlassMessageBubble>
+
+            <GlassMessageNotice
+              severity="warning"
+              title="回复达到输出上限"
+              description="当前轮次已触及最大输出 Token，可继续追问展开后续步骤。"
+              code="MAX_TOKENS"
+            />
+          </div>
+        </SectionCard>
+      )}
+
+      {/* 39. Tool Call & Thinking Disclosure */}
+      {shouldShow('tool-call') && (
+        <SectionCard
+          id="tool-call"
+          number="39"
+          title="Tool Call & Thinking Block"
+          tag="Single-Frame HIG"
+          subtitle="Single outer glass frame with 1px hairline dividers — zero nested inner boxes for search, fields, terminal commands, and output."
+          isDark={isDark}
+        >
+          <div className="mx-auto flex max-w-2xl flex-col gap-2 py-2">
+            <GlassThinkingBlock
+              active
+              preview="正在核对 GlassCard 径向折射与单层水平分割线布局…"
+            >
+              <p className="m-0 text-xs leading-relaxed opacity-80">
+                取消内层所有重复圆角框，由外层单一玻璃容器搭配 1px 水平细线划分参数、命令与输出区域。
+              </p>
+            </GlassThinkingBlock>
+
+            <GlassToolCall
+              title="搜索"
+              summary='"Sign in with ChatGPT" OR "image_generation" on Web'
+              status="success"
+              defaultOpen
+            >
+              <GlassToolCallMeta
+                label="查询"
+                value='"Sign in with ChatGPT" "image generation" OR "image_generation" OR "unsupported"'
+                extra="Web"
+              />
+            </GlassToolCall>
+
+            <GlassToolCall
+              title="工具"
+              summary="Run invoke_subagent"
+              hideSummaryWhenOpen={false}
+              status="success"
+              defaultOpen
+              headerAction={
+                <button
+                  type="button"
+                  onClick={() => setShowRawToolDemo(v => !v)}
+                  className="cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px] opacity-65 transition-colors hover:bg-current/10 hover:opacity-100"
+                >
+                  {showRawToolDemo ? '可读视图' : '原始 JSON'}
+                </button>
+              }
+            >
+              {showRawToolDemo ? (
+                <GlassToolCallCode
+                  label="原始参数"
+                  code={'{\n  "Model": "flash",\n  "Role": "Workspace SIWC Checker",\n  "TypeName": "research"\n}'}
+                />
+              ) : (
+                <GlassToolCallFields
+                  fields={[
+                    { key: 'Model', value: 'flash' },
+                    { key: 'Role', value: 'Workspace SIWC Checker' },
+                    { key: 'TypeName', value: 'research' },
+                    {
+                      key: 'Prompt',
+                      multiline: true,
+                      value:
+                        'Search `/Users/luna/MyProject/MyDeepSeekHarness` and return exact file paths and a concise summary.',
+                    },
+                  ]}
+                />
+              )}
+            </GlassToolCall>
+
+            <GlassToolCall
+              title="Bash"
+              summary='rg -n -i "(siwc|sign in with chatgpt)" /Users/luna/MyProject/MyDeepSeekHarness'
+              status="error"
+              defaultOpen
+              badges={[{ text: 'exit 127', tone: 'negative' }]}
+              headerAction={
+                <>
+                  {!showRawBashDemo && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCopiedBashDemo(true)
+                        window.setTimeout(() => setCopiedBashDemo(false), 1200)
+                      }}
+                      className="cursor-pointer rounded-md px-1.5 py-0.5 text-[11px] opacity-65 transition-colors hover:bg-current/10 hover:opacity-100"
+                    >
+                      {copiedBashDemo ? '已复制' : '复制'}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setShowRawBashDemo(v => !v)}
+                    className="cursor-pointer rounded-md px-1.5 py-0.5 font-mono text-[11px] opacity-65 transition-colors hover:bg-current/10 hover:opacity-100"
+                  >
+                    {showRawBashDemo ? '可读视图' : '原始 JSON'}
+                  </button>
+                </>
+              }
+            >
+              {showRawBashDemo ? (
+                <GlassToolCallCode
+                  label="原始参数"
+                  code={'{\n  "command": "rg -n -i \\"(siwc|sign in with chatgpt)\\" /Users/luna/MyProject/MyDeepSeekHarness"\n}'}
+                />
+              ) : (
+                <>
+                  <GlassToolCallCode
+                    prompt="$"
+                    code='rg -n -i "(siwc|sign in with chatgpt)" /Users/luna/MyProject/MyDeepSeekHarness --glob "!node_modules/**"'
+                  />
+                  <GlassToolCallCode
+                    isError
+                    label="输出"
+                    code={'Command exited with code 127.\n\nzsh:1: operation not permitted: rg'}
+                  />
+                </>
+              )}
+            </GlassToolCall>
+          </div>
+        </SectionCard>
+      )}
+
+      {/* 40. Context Menu & 41. Sidebar Navigation Menu */}
+      {(shouldShow('context-menu') || shouldShow('nav-menu')) && (
+        <SectionCard
+          id="context-menu"
+          number="40–41"
+          title="Context Menu & Sidebar Nav Menu"
+          tag="Desktop"
+          subtitle="Right-click / click frosted context menu and restrained macOS-style sidebar navigation list."
+          isDark={isDark}
+        >
+          <div className="grid grid-cols-1 gap-5 py-2 md:grid-cols-2">
+            <GlassContextMenu
+              items={[
+                { key: 'rename', label: '重命名连接', shortcut: '⌘R' },
+                { key: 'duplicate', label: '复制配置' },
+                { key: 'sep', type: 'divider' },
+                { key: 'delete', label: '删除连接', danger: true, shortcut: '⌫' },
+              ]}
+              onSelect={key => toast(`Context action: ${key}`)}
+            >
+              <div className="flex min-h-32 cursor-context-menu items-center justify-center rounded-2xl border border-dashed border-current/20 p-6 text-center text-xs opacity-75">
+                在此区域点击鼠标右键打开 GlassContextMenu
+              </div>
+            </GlassContextMenu>
+
+            <div className="rounded-2xl border border-black/[0.08] p-2 dark:border-white/[0.12]">
+              <GlassNavMenu
+                aria-label="示例设置导航"
+                value={activeNavDemo}
+                onValueChange={setActiveNavDemo}
+                items={[
+                  { key: 'general', label: '通用' },
+                  { key: 'appearance', label: '外观' },
+                  { key: 'models', label: '模型与推理', badge: '4' },
+                  { key: 'plugins', label: '插件扩展' },
+                ]}
               />
             </div>
           </div>

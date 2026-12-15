@@ -13,10 +13,14 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { focusRing, useSyncedState, type Theme } from './shared'
 
 export type CheckboxProps = {
+  id?: string
   checked?: boolean
   onChange?: (checked: boolean) => void
   label?: string
   description?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  className?: string
   theme?: Theme
   /** Colour of the box while checked: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
   color?: string
@@ -113,10 +117,14 @@ export function useGlassCap({
 }
 
 export function Checkbox({
+  id: providedId,
   checked = true,
   onChange,
-  label = 'Remember this device',
+  label,
   description,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  className = '',
   theme,
   color,
   shape = 'rounded',
@@ -125,7 +133,9 @@ export function Checkbox({
   name,
   swell = 1.18,
 }: CheckboxProps) {
-  const id = useId()
+  const autoId = useId()
+  const id = providedId ?? autoId
+  const resolvedLabel = label !== undefined ? label : ariaLabel || ariaLabelledBy ? '' : 'Remember this device'
   const [on, setOn] = useSyncedState(checked, onChange)
   const box = boxSizes[size]
   const pressedRef = useRef(false)
@@ -163,9 +173,12 @@ export function Checkbox({
   })
 
   return (
-    <div data-theme={theme} className="inline-flex items-start gap-3">
+    <div data-theme={theme} className={`inline-flex items-start gap-3 ${className}`}>
       <CheckboxControl
         id={id}
+        data-glass-host=""
+        aria-label={ariaLabel}
+        aria-labelledby={ariaLabelledBy}
         checked={on}
         onCheckedChange={(next) => setOn(next === true)}
         disabled={disabled}
@@ -179,9 +192,9 @@ export function Checkbox({
       >
         {canvas}
       </CheckboxControl>
-      {label && (
+      {resolvedLabel && (
         <label htmlFor={id} className="relative flex cursor-pointer flex-col justify-center select-none" style={{ minHeight: box }}>
-          <span className="text-[13px] leading-5 font-medium text-neutral-900 dark:text-white">{label}</span>
+          <span className="text-[13px] leading-5 font-medium text-neutral-900 dark:text-white">{resolvedLabel}</span>
           {description && <span className="text-[12px] text-neutral-500">{description}</span>}
         </label>
       )}

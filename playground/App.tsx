@@ -62,6 +62,10 @@ const COMPONENT_ITEMS: readonly NavItem[] = [
   { id: 'pagination', label: '35. Pagination & Kbd', group: 'extended', keywords: 'pages breadcrumb shortcut keys', badge: 'New' },
   { id: 'timeline', label: '36. Timeline & Empty', group: 'extended', keywords: 'steps trace log history empty', badge: 'New' },
   { id: 'model-selector', label: '37. Model Selector', group: 'extended', keywords: 'llm provider reasoning effort glow thinking bar', badge: 'Glow' },
+  { id: 'message-bubble', label: '38. Message Bubble', group: 'extended', keywords: 'chat user assistant bubble notice conversation', badge: 'New' },
+  { id: 'tool-call', label: '39. Tool Call & Think', group: 'extended', keywords: 'tool disclosure thinking trace diff command', badge: 'New' },
+  { id: 'context-menu', label: '40. Context Menu', group: 'extended', keywords: 'right click popup menu actions', badge: 'New' },
+  { id: 'nav-menu', label: '41. Nav Menu', group: 'extended', keywords: 'sidebar settings navigation list', badge: 'New' },
 ]
 
 type CategoryScope = 'all' | 'official' | 'extended'
@@ -148,7 +152,7 @@ export function PlaygroundApp() {
                   isDark ? 'bg-white/10 text-neutral-300' : 'bg-black/6 text-neutral-600'
                 }`}
               >
-                37 Components · 22 Core + 15 Extended
+                41 Components · 22 Core + 19 Extended
               </span>
             </div>
 
@@ -194,7 +198,7 @@ export function PlaygroundApp() {
             <GlassInput
               size="sm"
               aria-label="Filter components"
-              placeholder="Filter 37 components…"
+              placeholder="Filter 41 components…"
               value={query}
               onValueChange={v => {
                 setQuery(v)
@@ -206,9 +210,9 @@ export function PlaygroundApp() {
             <div className="grid grid-cols-3 gap-1 rounded-xl p-1 text-[11px] font-semibold bg-current/[0.05]">
               {(
                 [
-                  { id: 'all', label: 'All (37)' },
+                  { id: 'all', label: 'All (41)' },
                   { id: 'official', label: 'Core (22)' },
-                  { id: 'extended', label: 'Ext (15)' },
+                  { id: 'extended', label: 'Ext (19)' },
                 ] as const
               ).map(tab => (
                 <button
@@ -295,7 +299,7 @@ export function PlaygroundApp() {
               {extendedNav.length > 0 && (
                 <>
                   <div className="mt-3 mb-1 hidden px-3 text-[10px] font-semibold tracking-wider uppercase opacity-45 lg:block">
-                    Extended Workspace &amp; AI (23–37)
+                    Extended Workspace &amp; AI (23–41)
                   </div>
                   {extendedNav.map(item => {
                     const selected = activeId === item.id

@@ -118,7 +118,6 @@ const MOTION =
  * the buttons 14 px, 48 px tall capsules 10 px apart, and corners of 14 + 24 = 38 px. An alert
  * is narrower than a dialog (20rem, a phone's alert), a dialog leaves room for a form (28rem).
  */
-const PANE_LAYOUT = 'flex-col gap-4 rounded-[38px] px-[22px] pt-[23px] pb-3.5'
 const WIDTH = { dialog: 'w-[min(28rem,calc(100%-2rem))]', alert: 'w-[min(20rem,calc(100%-2rem))]' }
 /** The buttons inside the pane: capsules as tall as a finger needs. */
 const ACTION =
@@ -188,6 +187,17 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
   )
   const place = inline ? 'absolute z-50' : 'fixed'
   const within = inline ? 'max-h-[calc(100%-2rem)]' : 'max-h-[calc(100dvh-2rem)]'
+  const hasWidth = /(^|\s)!?w-/.test(className)
+  const hasRadius = /(^|\s)!?rounded-/.test(className)
+  const hasPadding = /(^|\s)!?p[xytrbl]?-/.test(className)
+  const defaultWidth = hasWidth ? '' : WIDTH[parts === ALERT ? 'alert' : 'dialog']
+  const defaultLayout = [
+    'flex-col gap-4',
+    hasRadius ? '' : 'rounded-[38px]',
+    hasPadding ? '' : 'px-[22px] pt-[23px] pb-3.5',
+  ]
+    .filter(Boolean)
+    .join(' ')
   return (
     <>
       {modal !== false && dim > 0 && (
@@ -214,7 +224,7 @@ export function GlassDialogContent({ children, className = '', dim = DIM, tint =
             tint={tint}
             blur={blur}
             optics={glass}
-            className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${WIDTH[parts === ALERT ? 'alert' : 'dialog']} ${PANE_LAYOUT} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
+            className={`group/glass ${place} inset-0 m-auto flex h-fit ${within} ${defaultWidth} ${defaultLayout} overflow-visible! text-[15px] outline-none ${MOTION} ${className}`}
           />
         }
         {...rest}

@@ -17,34 +17,38 @@ export interface GlassAlertProps {
   readonly className?: string
 }
 
+/**
+ * 克制对齐 Apple HIG 系统语义色：表面维持中性磨砂玻璃质感，
+ * 仅在图标徽标与微弱边界处传达状态语义，避免过饱和色块污染桌面界面。
+ */
 const VARIANT_STYLES: Record<
   GlassAlertVariant,
   { readonly ring: string; readonly dot: string; readonly iconPath: string }
 > = {
   info: {
-    ring: 'border-sky-500/30 bg-sky-500/[0.08]',
-    dot: 'text-sky-400 bg-sky-500/20',
+    ring: 'border-black/[0.09] dark:border-white/[0.13]',
+    dot: 'text-[#0088ff] bg-[#0088ff]/[0.11] dark:text-[#409cff] dark:bg-[#409cff]/[0.14]',
     iconPath: 'M12 16v-4m0-4h.01M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
   },
   success: {
-    ring: 'border-emerald-500/30 bg-emerald-500/[0.08]',
-    dot: 'text-emerald-400 bg-emerald-500/20',
+    ring: 'border-[#28cd41]/25 dark:border-[#30d158]/28',
+    dot: 'text-[#1c8a31] bg-[#28cd41]/[0.12] dark:text-[#4ade80] dark:bg-[#30d158]/[0.14]',
     iconPath: 'm9 12 2 2 4-4m7 2a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
   },
   warning: {
-    ring: 'border-amber-500/30 bg-amber-500/[0.08]',
-    dot: 'text-amber-400 bg-amber-500/20',
+    ring: 'border-[#ff9500]/28 dark:border-[#ff9f0a]/30',
+    dot: 'text-[#b86200] bg-[#ff9500]/[0.12] dark:text-[#ffb340] dark:bg-[#ff9f0a]/[0.15]',
     iconPath:
       'M12 9v4m0 4h.01M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z',
   },
   error: {
-    ring: 'border-rose-500/30 bg-rose-500/[0.08]',
-    dot: 'text-rose-400 bg-rose-500/20',
+    ring: 'border-[#ff383c]/30 dark:border-[#ff453a]/32',
+    dot: 'text-[#d9262a] bg-[#ff383c]/[0.11] dark:text-[#ff6961] dark:bg-[#ff453a]/[0.15]',
     iconPath: 'm15 9-6 6m0-6 6 6m7-3a10 10 0 1 1-20 0 10 10 0 0 1 20 0Z',
   },
   neutral: {
-    ring: 'border-white/12 bg-white/[0.04]',
-    dot: 'text-neutral-300 bg-white/10',
+    ring: 'border-black/[0.08] dark:border-white/[0.12]',
+    dot: 'text-neutral-600 bg-black/[0.06] dark:text-neutral-300 dark:bg-white/[0.08]',
     iconPath: 'M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z',
   },
 }
@@ -67,10 +71,10 @@ export function GlassAlert({
 
   return (
     <GlassCard
-      role="status"
-      blur={14}
-      tint={isDark ? 0.56 : 0.78}
-      className={`rounded-2xl border p-4 ${cfg.ring} ${className}`}
+      role={variant === 'error' ? 'alert' : 'status'}
+      blur={12}
+      tint={isDark ? 0.62 : 0.82}
+      className={`rounded-2xl border p-3.5 ${cfg.ring} ${className}`}
     >
       <div className="flex items-start gap-3">
         <span
@@ -82,7 +86,7 @@ export function GlassAlert({
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
-              strokeWidth={2}
+              strokeWidth={1.9}
               strokeLinecap="round"
               strokeLinejoin="round"
               className="size-4"
@@ -93,19 +97,19 @@ export function GlassAlert({
         </span>
 
         <div className="min-w-0 flex-1">
-          {title && <div className="text-sm font-semibold tracking-tight">{title}</div>}
+          {title && <div className="text-[13px] font-semibold tracking-tight">{title}</div>}
           {children && (
-            <div className={`${title ? 'mt-1' : ''} text-xs leading-relaxed opacity-80`}>
+            <div className={`${title ? 'mt-1' : ''} text-xs leading-relaxed opacity-78`}>
               {children}
             </div>
           )}
-          {action && <div className="mt-3 flex items-center gap-2">{action}</div>}
+          {action && <div className="mt-2.5 flex items-center gap-2">{action}</div>}
         </div>
 
         {closable && (
           <button
             type="button"
-            aria-label="Dismiss alert"
+            aria-label="关闭提示"
             onClick={() => {
               setClosed(true)
               onClose?.()

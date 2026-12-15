@@ -12,10 +12,14 @@ import { useGlassCanvas } from './glass/useGlassCanvas'
 import { focusRing, useSyncedState, type Theme } from './shared'
 
 export type SwitchProps = {
+  id?: string
   checked?: boolean
   onChange?: (checked: boolean) => void
   label?: string
   description?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+  className?: string
   theme?: Theme
   /** Colour of the track while on: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
   color?: string
@@ -40,10 +44,14 @@ const heights = { sm: 22, md: 28, lg: 36 }
 const FLICK = { speed: 0.11, window: 80 }
 
 export function Switch({
+  id: providedId,
   checked = false,
   onChange,
-  label = 'Notifications',
+  label,
   description,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
+  className = '',
   theme,
   color,
   size = 'md',
@@ -54,7 +62,9 @@ export function Switch({
   refraction = 26,
   knobBounce = 0.3,
 }: SwitchProps) {
-  const id = useId()
+  const autoId = useId()
+  const id = providedId ?? autoId
+  const resolvedLabel = label !== undefined ? label : ariaLabel || ariaLabelledBy ? '' : 'Notifications'
   const [on, setOn] = useSyncedState(checked, onChange)
   const unit = heights[size] / TRACK.h
   const w = TRACK.w * unit
@@ -164,6 +174,9 @@ export function Switch({
   const control = (
     <SwitchControl
       id={id}
+      data-glass-host=""
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       checked={on}
       // Pointer presses toggle on pointerup; keyboard and label clicks only arrive here.
       onCheckedChange={(next, details) => {
@@ -194,13 +207,13 @@ export function Switch({
     </SwitchControl>
   )
 
-  if (!label) return <span data-theme={theme} className="inline-flex">{control}</span>
+  if (!resolvedLabel) return <span data-theme={theme} className={`inline-flex ${className}`}>{control}</span>
 
   return (
-    <div data-theme={theme} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''}`}>
+    <div data-theme={theme} className={`inline-flex items-center gap-3 ${labelSide === 'left' ? 'flex-row-reverse' : ''} ${className}`}>
       {control}
       <label htmlFor={id} className="relative flex cursor-pointer flex-col select-none">
-        <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{label}</span>
+        <span className="text-[13px] font-medium text-neutral-900 dark:text-white">{resolvedLabel}</span>
         {description && <span className="text-[12px] text-neutral-500">{description}</span>}
       </label>
     </div>

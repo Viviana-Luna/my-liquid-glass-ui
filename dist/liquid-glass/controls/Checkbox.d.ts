@@ -1,10 +1,14 @@
 import type { GlassTokens } from './glass/tokens';
 import { type Theme } from './shared';
 export type CheckboxProps = {
+    id?: string;
     checked?: boolean;
     onChange?: (checked: boolean) => void;
     label?: string;
     description?: string;
+    'aria-label'?: string;
+    'aria-labelledby'?: string;
+    className?: string;
     theme?: Theme;
     /** Colour of the box while checked: a hex, rgb() or named colour, not a CSS variable. Defaults to the kit's blue. */
     color?: string;
@@ -26,5 +30,5 @@ export declare function useGlassCap({ box, radius, on, pressed, swell, color, dr
     color?: string;
     drawMark: (ctx: CanvasRenderingContext2D, progress: number, cx: number, cy: number, box: number, tokens: GlassTokens) => void;
 }): import("react").ReactElement<unknown, string | import("react").JSXElementConstructor<any>>;
-export declare function Checkbox({ checked, onChange, label, description, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
+export declare function Checkbox({ id: providedId, checked, onChange, label, description, 'aria-label': ariaLabel, 'aria-labelledby': ariaLabelledBy, className, theme, color, shape, size, disabled, name, swell, }: CheckboxProps): import("react").JSX.Element;
 export default Checkbox;

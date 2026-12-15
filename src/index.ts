@@ -2,8 +2,8 @@
  * My Liquid Glass UI (my-liquid-glass-ui)
  * 唯一公开入口：
  * 1. 100% 完整收录 https://liquidglass.onemorethink.dev/docs 全部 22 个官方 WebGL2 组件与变体；
- * 2. 扩展 14 类桌面端 / AI 工作台高频液态玻璃组件（NumberRoll、Tooltip、Alert、Textarea、NumberInput、
- *    Tag、Avatar、Progress、Skeleton、Drawer、Tree、Table、Pagination/Breadcrumb/Kbd、Timeline/Empty）；
+ * 2. 扩展 19 类桌面端 / AI 工作台高频液态玻璃组件（含对话消息气泡、工具调用与思考折叠块、
+ *    右键菜单、侧栏导航菜单、模型选择器与推理强度滑条等）；
  * 3. 同步提供类 Ant Design / Element UI 简洁标准组件别名。
  */
 import './styles/index.css'
@@ -155,6 +155,7 @@ export {
   type GlassSelectOption,
   type GlassSelectProps,
   type GlassSelectProps as SelectProps,
+  type GlassSelectSize,
 } from './liquid-glass/glass-select'
 
 // ==================== 11. Button Group ====================
@@ -275,7 +276,9 @@ export {
   GlassDialogTrigger,
   type GlassDialogCloseProps,
   type GlassDialogContentProps,
+  type GlassDialogDescriptionProps,
   type GlassDialogProps,
+  type GlassDialogTitleProps,
   type GlassDialogTriggerProps,
 } from './liquid-glass/glass-dialog'
 
@@ -527,3 +530,65 @@ export {
   type ReasoningEffortLevel,
   type ReasoningEffortOption,
 } from './extensions/glass-model-selector'
+
+// ==================== 38. Message Bubble & Turn Notice ====================
+export {
+  GlassMessageBubble,
+  GlassMessageBubble as MessageBubble,
+  GlassMessageNotice,
+  GlassMessageNotice as MessageNotice,
+  type GlassMessageBubbleProps,
+  type GlassMessageBubbleProps as MessageBubbleProps,
+  type GlassMessageNoticeProps,
+  type GlassMessageNoticeProps as MessageNoticeProps,
+  type GlassMessageNoticeSeverity,
+  type GlassMessageRole,
+  type GlassMessageStatus,
+  type GlassMessageSurface,
+} from './extensions/glass-message-bubble'
+
+// ==================== 39. Tool Call & Thinking Disclosure ====================
+export {
+  GlassThinkingBlock,
+  GlassThinkingBlock as ThinkingBlock,
+  GlassToolCall,
+  GlassToolCall as ToolCall,
+  GlassToolCallCode,
+  GlassToolCallCode as ToolCallCode,
+  GlassToolCallFields,
+  GlassToolCallFields as ToolCallFields,
+  GlassToolCallMeta,
+  GlassToolCallMeta as ToolCallMeta,
+  GlassToolCallSection,
+  GlassToolCallSection as ToolCallSection,
+  type GlassThinkingBlockProps,
+  type GlassThinkingBlockProps as ThinkingBlockProps,
+  type GlassToolCallBadge,
+  type GlassToolCallBadgeTone,
+  type GlassToolCallCodeProps,
+  type GlassToolCallField,
+  type GlassToolCallFieldsProps,
+  type GlassToolCallMetaProps,
+  type GlassToolCallProps,
+  type GlassToolCallProps as ToolCallProps,
+  type GlassToolCallSectionProps,
+  type GlassToolCallStatus,
+} from './extensions/glass-tool-call'
+
+// ==================== 40. Context Menu ====================
+export {
+  GlassContextMenu,
+  GlassContextMenu as ContextMenu,
+  type GlassContextMenuItem,
+  type GlassContextMenuProps,
+  type GlassContextMenuProps as ContextMenuProps,
+} from './extensions/glass-context-menu'
+
+// ==================== 41. Sidebar Navigation Menu ====================
+export {
+  GlassNavMenu,
+  GlassNavMenu as NavMenu,
+  type GlassNavMenuItem,
+  type GlassNavMenuProps,
+  type GlassNavMenuProps as NavMenuProps,
+} from './extensions/glass-nav-menu'

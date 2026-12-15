@@ -483,8 +483,9 @@ export function GlassReasoningBar({
   const activeOption = options[previewIndex] ?? options[activeIndex] ?? fallbackOpt
   const visualTheme = TIER_THEMES[activeOption.value]
 
-  const trackHeight = size === 'sm' ? 30 : 38
-  const pad = 3
+  const isCompact = size === 'sm'
+  const trackHeight = isCompact ? 24 : 38
+  const pad = isCompact ? 2.5 : 3
   const thumbSize = trackHeight - pad * 2
 
   const ratioFromClientX = (clientX: number): number => {
@@ -639,28 +640,67 @@ export function GlassReasoningBar({
     return <div className={className}>{sliderTrack}</div>
   }
 
+  const framedBg = isDark
+    ? `${visualTheme.cardAmbient}, linear-gradient(180deg, rgba(25, 30, 40, 0.94) 0%, rgba(20, 24, 33, 0.97) 100%)`
+    : `${visualTheme.cardAmbient}, linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(246, 248, 252, 0.96) 100%)`
+  const framedBorder = isCompact
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.12)'
+      : 'rgba(15, 23, 42, 0.1)'
+    : visualTheme.cardBorder
+  const framedShadow = isCompact
+    ? isDark
+      ? 'inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 18px -6px rgba(0, 0, 0, 0.36)'
+      : 'inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 6px 16px -6px rgba(15, 23, 42, 0.12)'
+    : activeOption.value === 'xhigh' || activeOption.value === 'max'
+      ? '0 10px 30px -8px rgba(0, 0, 0, 0.55), 0 0 24px -6px rgba(245, 184, 46, 0.22)'
+      : '0 10px 28px -8px rgba(0, 0, 0, 0.5)'
+
   return (
     <div
       style={
         {
-          borderColor: visualTheme.cardBorder,
-          backgroundImage: `${visualTheme.cardAmbient}, linear-gradient(180deg, rgba(25, 30, 40, 0.96) 0%, rgba(20, 24, 33, 0.98) 100%)`,
-          boxShadow:
-            activeOption.value === 'xhigh' || activeOption.value === 'max'
-              ? '0 10px 30px -8px rgba(0, 0, 0, 0.55), 0 0 24px -6px rgba(245, 184, 46, 0.22)'
-              : '0 10px 28px -8px rgba(0, 0, 0, 0.5)',
+          borderColor: framedBorder,
+          backgroundImage: framedBg,
+          boxShadow: framedShadow,
         } as CSSProperties
       }
-      className={`relative rounded-[20px] border-[1.5px] px-5 pt-3.5 pb-4 text-white transition-[border-color,box-shadow] duration-300 ${className}`}
+      className={`relative transition-[border-color,box-shadow] duration-300 ${
+        isCompact
+          ? 'rounded-[14px] border px-3.5 pt-2.5 pb-3'
+          : 'rounded-[20px] border-[1.5px] px-5 pt-3.5 pb-4'
+      } ${isDark ? 'text-white' : 'text-neutral-900'} ${className}`}
     >
-      <div className="mb-3 flex items-baseline justify-between gap-3">
-        <span className="text-[15px] font-bold tracking-wide text-white/95">{title}</span>
+      <div
+        className={`flex items-baseline justify-between gap-3 ${isCompact ? 'mb-2' : 'mb-3'}`}
+      >
+        <span
+          className={
+            isCompact
+              ? isDark
+                ? 'text-[12px] font-medium text-white/70'
+                : 'text-[12px] font-medium text-neutral-500'
+              : isDark
+                ? 'text-[15px] font-bold tracking-wide text-white/95'
+                : 'text-[15px] font-bold tracking-wide text-neutral-900'
+          }
+        >
+          {title}
+        </span>
         <span
           style={{
-            color: visualTheme.labelColor,
-            textShadow: visualTheme.labelShadow,
+            color: isCompact
+              ? isDark
+                ? 'rgba(255, 255, 255, 0.92)'
+                : 'rgba(15, 23, 42, 0.88)'
+              : visualTheme.labelColor,
+            textShadow: isCompact || !isDark ? 'none' : visualTheme.labelShadow,
           }}
-          className="text-[16px] font-extrabold tracking-tight transition-colors duration-300"
+          className={
+            isCompact
+              ? 'text-[12px] font-semibold tracking-tight transition-colors duration-200'
+              : 'text-[16px] font-extrabold tracking-tight transition-colors duration-300'
+          }
         >
           <GlassTextSwap text={activeOption.label} />
         </span>
@@ -1031,15 +1071,25 @@ export function GlassModelSelector({
               left: `${pos.left}px`,
               width: `${pos.width}px`,
             }}
-            className={`z-[130] flex max-h-[32rem] flex-col overflow-hidden rounded-[24px] border shadow-2xl backdrop-blur-2xl animate-[glass-in_0.24s_cubic-bezier(0.22,1,0.36,1)_both] ${
+            className={`z-[130] flex max-h-[32rem] flex-col overflow-hidden rounded-[22px] border shadow-2xl backdrop-blur-2xl backdrop-saturate-150 animate-[glass-in_0.2s_cubic-bezier(0.22,1,0.36,1)_both] motion-reduce:animate-none ${
               isDark
-                ? 'border-white/14 bg-[#12151d]/96 text-white shadow-black/80'
-                : 'border-black/12 bg-[#161a23]/96 text-white shadow-black/35'
+                ? 'border-white/[0.15] bg-[#16181f]/90 text-white shadow-black/75'
+                : 'border-black/[0.10] bg-white/92 text-neutral-900 shadow-black/15'
             }`}
           >
             {searchable && (
-              <div className="flex flex-col gap-2 border-b border-white/10 p-3">
-                <div className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-1.5">
+              <div
+                className={`flex flex-col gap-2 border-b p-3 ${
+                  isDark ? 'border-white/[0.08]' : 'border-black/[0.07]'
+                }`}
+              >
+                <div
+                  className={`flex items-center gap-2 rounded-xl border px-3 py-1.5 ${
+                    isDark
+                      ? 'border-white/10 bg-white/[0.05]'
+                      : 'border-black/[0.08] bg-black/[0.03]'
+                  }`}
+                >
                   <svg
                     viewBox="0 0 24 24"
                     fill="none"
@@ -1056,7 +1106,11 @@ export function GlassModelSelector({
                     value={query}
                     onChange={e => setQuery(e.target.value)}
                     placeholder="搜索模型或渠道…"
-                    className="w-full bg-transparent text-xs text-white outline-none placeholder:text-white/40"
+                    className={`w-full bg-transparent text-xs outline-none ${
+                      isDark
+                        ? 'text-white placeholder:text-white/40'
+                        : 'text-neutral-900 placeholder:text-neutral-400'
+                    }`}
                   />
                   {query && (
                     <button
@@ -1076,8 +1130,12 @@ export function GlassModelSelector({
                       onClick={() => setProviderFilter('all')}
                       className={`shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
                         providerFilter === 'all'
-                          ? 'bg-[#0066FF] text-white'
-                          : 'bg-white/6 text-neutral-300 hover:bg-white/12'
+                          ? isDark
+                            ? 'bg-white/16 text-white'
+                            : 'bg-neutral-900 text-white'
+                          : isDark
+                            ? 'bg-white/[0.05] text-neutral-300 hover:bg-white/10'
+                            : 'bg-black/[0.04] text-neutral-600 hover:bg-black/[0.08]'
                       }`}
                     >
                       全部 ({groups.reduce((n, g) => n + g.models.length, 0)})
@@ -1089,8 +1147,12 @@ export function GlassModelSelector({
                         onClick={() => setProviderFilter(g.id)}
                         className={`shrink-0 cursor-pointer rounded-lg px-2.5 py-1 text-[11px] font-medium transition-colors ${
                           providerFilter === g.id
-                            ? 'bg-[#0066FF] text-white'
-                            : 'bg-white/6 text-neutral-300 hover:bg-white/12'
+                            ? isDark
+                              ? 'bg-white/16 text-white'
+                              : 'bg-neutral-900 text-white'
+                            : isDark
+                              ? 'bg-white/[0.05] text-neutral-300 hover:bg-white/10'
+                              : 'bg-black/[0.04] text-neutral-600 hover:bg-black/[0.08]'
                         }`}
                       >
                         {g.name}
@@ -1109,7 +1171,11 @@ export function GlassModelSelector({
               ) : (
                 filteredGroups.map(group => (
                   <div key={group.id} className="mb-2 last:mb-0">
-                    <div className="px-2.5 py-1 text-[10px] font-semibold tracking-wider text-white/45 uppercase">
+                    <div
+                      className={`px-2.5 py-1 text-[10px] font-semibold tracking-wider uppercase ${
+                        isDark ? 'text-white/45' : 'text-neutral-500'
+                      }`}
+                    >
                       {group.name}
                     </div>
                     <div className="flex flex-col gap-0.5">
@@ -1125,20 +1191,36 @@ export function GlassModelSelector({
                             disabled={model.disabled}
                             onClick={() => handlePickModel(group, model)}
                             className={`flex w-full cursor-pointer items-start justify-between gap-2 rounded-xl px-2.5 py-2 text-left transition-colors ${
-                              isSelected ? 'bg-[#0066FF]/24 text-white' : 'hover:bg-white/[0.06]'
+                              isSelected
+                                ? isDark
+                                  ? 'bg-white/[0.11] text-white'
+                                  : 'bg-black/[0.07] text-neutral-950'
+                                : isDark
+                                  ? 'hover:bg-white/[0.06]'
+                                  : 'hover:bg-black/[0.04]'
                             } ${model.disabled ? 'cursor-not-allowed opacity-40' : ''}`}
                           >
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-xs font-semibold">{model.name}</span>
                                 {model.badge && (
-                                  <span className="rounded-full bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-300">
+                                  <span
+                                    className={`rounded-full px-1.5 py-0.5 text-[10px] font-medium ${
+                                      isDark
+                                        ? 'bg-white/10 text-neutral-300'
+                                        : 'bg-black/[0.06] text-neutral-600'
+                                    }`}
+                                  >
                                     {model.badge}
                                   </span>
                                 )}
                               </div>
                               {model.description && (
-                                <div className="mt-0.5 truncate text-[11px] text-white/55">
+                                <div
+                                  className={`mt-0.5 truncate text-[11px] ${
+                                    isDark ? 'text-white/55' : 'text-neutral-500'
+                                  }`}
+                                >
                                   {model.description}
                                 </div>
                               )}
@@ -1146,12 +1228,22 @@ export function GlassModelSelector({
 
                             <div className="flex shrink-0 items-center gap-2 pt-0.5">
                               {model.contextWindow && (
-                                <span className="font-mono text-[10px] text-white/50">
+                                <span
+                                  className={`font-mono text-[10px] ${
+                                    isDark ? 'text-white/50' : 'text-neutral-500'
+                                  }`}
+                                >
                                   {model.contextWindow}
                                 </span>
                               )}
                               {isSelected && (
-                                <span className="text-xs font-bold text-[#38bdf8]">✓</span>
+                                <span
+                                  className={`text-xs font-bold ${
+                                    isDark ? 'text-white' : 'text-neutral-900'
+                                  }`}
+                                >
+                                  ✓
+                                </span>
                               )}
                             </div>
                           </button>
@@ -1163,9 +1255,15 @@ export function GlassModelSelector({
               )}
             </div>
 
-            {/* 弹层底部直接内置截图同款「推理等级 · Xhigh」星芒流星滑块卡片 */}
+            {/* 弹层底部直接内置「推理等级」星芒流星滑块卡片 */}
             {effortOptions.length > 0 && (
-              <div className="border-t border-white/[0.08] bg-[#0d1017]/95 p-3">
+              <div
+                className={`border-t p-3 ${
+                  isDark
+                    ? 'border-white/[0.08] bg-black/25'
+                    : 'border-black/[0.07] bg-black/[0.02]'
+                }`}
+              >
                 <GlassReasoningBar
                   title={reasoningTitle}
                   value={activeEffort}
