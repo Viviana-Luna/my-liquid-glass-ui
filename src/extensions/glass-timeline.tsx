@@ -100,6 +100,8 @@ export function GlassTimeline({ items, className = '' }: GlassTimelineProps) {
 /* ==================== GlassEmpty ==================== */
 
 export interface GlassEmptyProps {
+  /** 表面材质：默认 `'flat'` 为虚线微透内嵌占位卡；独立放置在壁纸之上时传 `'glass'`。 */
+  readonly surface?: 'flat' | 'glass'
   readonly icon?: ReactNode
   readonly title?: ReactNode
   readonly description?: ReactNode
@@ -108,6 +110,7 @@ export interface GlassEmptyProps {
 }
 
 export function GlassEmpty({
+  surface = 'flat',
   icon,
   title = 'Nothing here yet',
   description,
@@ -116,20 +119,14 @@ export function GlassEmpty({
 }: GlassEmptyProps) {
   const { isDark } = useGlassConfig()
 
-  return (
-    <GlassCard
-      blur={14}
-      tint={isDark ? 0.56 : 0.84}
-      className={`flex flex-col items-center justify-center rounded-3xl border px-6 py-10 text-center ${
-        isDark ? 'border-white/10' : 'border-black/8'
-      } ${className}`}
-    >
+  const inner = (
+    <>
       <div
         aria-hidden="true"
-        className={`mb-3.5 flex size-12 items-center justify-center rounded-2xl border backdrop-blur-xl ${
+        className={`mb-3.5 flex size-12 items-center justify-center rounded-2xl border ${
           isDark
-            ? 'border-white/16 bg-white/8 text-sky-300 shadow-[inset_0_1px_1px_rgba(255,255,255,0.22)]'
-            : 'border-black/10 bg-black/5 text-[#0066FF]'
+            ? 'border-white/14 bg-white/[0.06] text-sky-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.14)]'
+            : 'border-black/[0.08] bg-white/80 text-[#007AFF] shadow-[inset_0_1px_0_rgba(255,255,255,0.9)]'
         }`}
       >
         {icon ?? (
@@ -147,7 +144,33 @@ export function GlassEmpty({
         <p className="mt-1 max-w-xs text-xs leading-relaxed opacity-65">{description}</p>
       )}
       {action && <div className="mt-4">{action}</div>}
-    </GlassCard>
+    </>
+  )
+
+  if (surface === 'glass') {
+    return (
+      <GlassCard
+        blur={14}
+        tint={isDark ? 0.56 : 0.84}
+        className={`flex flex-col items-center justify-center rounded-3xl border px-6 py-10 text-center ${
+          isDark ? 'border-white/10' : 'border-black/8'
+        } ${className}`}
+      >
+        {inner}
+      </GlassCard>
+    )
+  }
+
+  return (
+    <div
+      className={`flex flex-col items-center justify-center rounded-[14px] border border-dashed px-6 py-10 text-center ${
+        isDark
+          ? 'border-white/[0.11] bg-white/[0.025] text-neutral-100'
+          : 'border-black/[0.09] bg-white/40 text-neutral-900'
+      } ${className}`}
+    >
+      {inner}
+    </div>
   )
 }
 

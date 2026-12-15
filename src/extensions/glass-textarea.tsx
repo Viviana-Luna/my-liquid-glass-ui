@@ -15,6 +15,8 @@ import { GlassNumberRoll } from './glass-number-roll'
 
 export interface GlassTextareaProps
   extends Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'onChange'> {
+  /** 表面材质：默认 `'flat'` 为干净输入域；放在画布上方独立浮框时可传 `'glass'`。 */
+  readonly surface?: 'flat' | 'glass'
   readonly value?: string
   readonly defaultValue?: string
   readonly onValueChange?: (value: string) => void
@@ -30,6 +32,7 @@ export interface GlassTextareaProps
 }
 
 export function GlassTextarea({
+  surface = 'flat',
   value,
   defaultValue = '',
   onValueChange,
@@ -67,63 +70,88 @@ export function GlassTextarea({
     onValueChange?.(next)
   }
 
+  const borderCls = error
+    ? 'border-rose-500/60 ring-[3px] ring-rose-500/18'
+    : focused
+      ? 'border-[#007AFF]/65 ring-[3px] ring-[#007AFF]/15 dark:border-[#409CFF]/70 dark:ring-[#409CFF]/20'
+      : isDark
+        ? 'border-white/[0.10] hover:border-white/[0.18]'
+        : 'border-black/[0.09] hover:border-black/[0.16]'
+
+  const innerContent = (
+    <>
+      <textarea
+        ref={ref}
+        id={id}
+        rows={rows}
+        value={current}
+        maxLength={maxLength}
+        disabled={disabled}
+        onChange={handleChange}
+        onFocus={e => {
+          setFocused(true)
+          rest.onFocus?.(e)
+        }}
+        onBlur={e => {
+          setFocused(false)
+          rest.onBlur?.(e)
+        }}
+        className="w-full resize-none bg-transparent px-3 py-2 text-[13px] leading-relaxed text-inherit outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500"
+        {...rest}
+      />
+
+      {(footer || displayCount) && (
+        <div
+          className={`flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 ${
+            isDark ? 'border-white/[0.07]' : 'border-black/[0.06]'
+          }`}
+        >
+          <div className="flex flex-wrap items-center gap-2">{footer}</div>
+          {displayCount && (
+            <div className="ml-auto font-mono text-[11px] opacity-55">
+              <GlassNumberRoll value={current.length} />
+              {maxLength !== undefined ? ` / ${maxLength}` : ' chars'}
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  )
+
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
       {label && (
-        <label htmlFor={id} className="text-xs font-medium opacity-80">
+        <label
+          htmlFor={id}
+          className="text-[12px] font-medium text-neutral-600 dark:text-neutral-300"
+        >
           {label}
         </label>
       )}
 
-      <GlassCard
-        blur={16}
-        tint={isDark ? 0.62 : 0.82}
-        className={`rounded-2xl border transition-shadow ${
-          error
-            ? 'border-rose-500/60 ring-2 ring-rose-500/20'
-            : focused
-              ? 'border-[#3291FF]/60 ring-2 ring-[#3291FF]/25'
-              : isDark
-                ? 'border-white/12'
-                : 'border-black/10'
-        } ${disabled ? 'opacity-50' : ''}`}
-      >
-        <textarea
-          ref={ref}
-          id={id}
-          rows={rows}
-          value={current}
-          maxLength={maxLength}
-          disabled={disabled}
-          onChange={handleChange}
-          onFocus={e => {
-            setFocused(true)
-            rest.onFocus?.(e)
-          }}
-          onBlur={e => {
-            setFocused(false)
-            rest.onBlur?.(e)
-          }}
-          className="w-full resize-none bg-transparent px-4 pt-3 pb-2 text-sm leading-relaxed text-inherit outline-none placeholder:opacity-40"
-          {...rest}
-        />
-
-        {(footer || displayCount) && (
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 border-t px-3 py-2 ${
-              isDark ? 'border-white/[0.07]' : 'border-black/[0.06]'
-            }`}
-          >
-            <div className="flex flex-wrap items-center gap-2">{footer}</div>
-            {displayCount && (
-              <div className="ml-auto font-mono text-[11px] opacity-55">
-                <GlassNumberRoll value={current.length} />
-                {maxLength !== undefined ? ` / ${maxLength}` : ' chars'}
-              </div>
-            )}
-          </div>
-        )}
-      </GlassCard>
+      {surface === 'glass' ? (
+        <GlassCard
+          blur={16}
+          tint={isDark ? 0.62 : 0.82}
+          className={`rounded-2xl border transition-shadow ${borderCls} ${disabled ? 'opacity-50' : ''}`}
+        >
+          {innerContent}
+        </GlassCard>
+      ) : (
+        <div
+          className={`overflow-hidden rounded-[10px] border transition-[border-color,background-color,box-shadow] ${
+            isDark
+              ? focused
+                ? 'bg-white/[0.09] text-neutral-100 shadow-[inset_0_1px_2px_rgba(0,0,0,0.20)]'
+                : 'bg-white/[0.06] text-neutral-100 shadow-[inset_0_1px_2px_rgba(0,0,0,0.20)]'
+              : focused
+                ? 'bg-white/95 text-neutral-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.035)]'
+                : 'bg-white/75 text-neutral-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.035)]'
+          } ${borderCls} ${disabled ? 'opacity-45' : ''}`}
+        >
+          {innerContent}
+        </div>
+      )}
 
       {error ? (
         <span className="text-xs font-medium text-rose-500">{error}</span>

@@ -1,6 +1,6 @@
 {
   "name": "my-liquid-glass-ui",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "My Liquid Glass UI：收录 22 个官方 WebGL2 光学核心组件 + 19 个桌面端与 AI 工作台扩展组件（共 41 类）的私有 React 19 组件库",
   "license": "MIT",

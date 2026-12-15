@@ -69,6 +69,8 @@ export {
   type GlassButtonProps,
   type GlassButtonProps as ButtonProps,
   type GlassButtonSize,
+  type GlassButtonVariant,
+  type GlassButtonVariant as ButtonVariant,
 } from './liquid-glass/glass-button'
 
 // ==================== 2. Action Button ====================
@@ -316,6 +318,10 @@ export {
   HAZE,
   LEAVE,
   type GlassToasterProps,
+  type GlassToastOffset,
+  type GlassToastOffset as ToastOffset,
+  type GlassToastPosition,
+  type GlassToastPosition as ToastPosition,
   type GlassToastProps,
 } from './liquid-glass/glass-toast'
 
@@ -425,6 +431,8 @@ export {
   type GlassTagColor,
   type GlassTagProps,
   type GlassTagProps as TagProps,
+  type GlassTagSurface,
+  type GlassTagSurface as TagSurface,
 } from './extensions/glass-tag'
 
 // ==================== 29. Avatar & Avatar Group ====================
@@ -592,3 +600,29 @@ export {
   type GlassNavMenuProps,
   type GlassNavMenuProps as NavMenuProps,
 } from './extensions/glass-nav-menu'
+
+// ==================== 42. Companion Form & Panel Suite ====================
+export {
+  GlassField,
+  GlassField as FormField,
+  GlassForm,
+  GlassForm as Form,
+  GlassFormRow,
+  GlassFormRow as FormRow,
+  GlassFormSection,
+  GlassFormSection as FormSection,
+  GlassPanel,
+  GlassPanel as Panel,
+  useGlassFormSurface,
+  type GlassFieldProps,
+  type GlassFieldProps as FormFieldProps,
+  type GlassFormProps,
+  type GlassFormProps as FormProps,
+  type GlassFormRowProps,
+  type GlassFormRowProps as FormRowProps,
+  type GlassFormSectionProps,
+  type GlassFormSectionProps as FormSectionProps,
+  type GlassFormSurface,
+  type GlassPanelProps,
+  type GlassPanelProps as PanelProps,
+} from './extensions/glass-form'

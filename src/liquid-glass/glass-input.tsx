@@ -45,11 +45,14 @@ import { Input, InputGroup, createInputController } from '@ui-sdk/react/input'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentProps, type MouseEvent, type ReactNode } from 'react'
 
 import { GlassLayer, type GlassMaterial, type GlassOptics } from './glass-layer'
+import { useGlassFormSurface, type GlassFormSurface } from '../extensions/glass-form'
 
 export type GlassInputSize = 'sm' | 'md' | 'lg'
 
 export type GlassInputProps = {
-  /** 32, 40 or 48 px tall. Default `md`. */
+  /** 表面材质：位于 `<GlassForm>` 内时默认 `'field'`（克制内凹磨砂槽），独立使用默认 `'glass'`。 */
+  surface?: GlassFormSurface
+  /** 32, 40/36 or 48/44 px tall. Default `md`. */
   size?: GlassInputSize
   /** Inside the glass, before the text: an icon, or text such as `https://`. Not part of the value. */
   start?: ReactNode
@@ -170,6 +173,7 @@ const Cross = () => (
 )
 
 export function GlassInput({
+  surface,
   size = 'md',
   start,
   end,
@@ -190,6 +194,8 @@ export function GlassInput({
   readOnly,
   ...rest
 }: GlassInputProps) {
+  const formSurface = useGlassFormSurface()
+  const effectiveSurface = surface ?? formSurface
   const s = sizes[size]
   const glass = useMemo<GlassOptics>(() => ({ ...OPTICS, ...optics, dark: { ...OPTICS.dark, ...optics?.dark } }), [optics])
   const [own] = useState(createInputController)
@@ -246,6 +252,47 @@ export function GlassInput({
 
   // Your width, or 18rem.
   const width = /(^|\s)!?(w-|max-w-full)/.test(className) ? '' : 'w-72 max-w-full'
+
+  if (effectiveSurface === 'field') {
+    const fieldHeights: Record<GlassInputSize, string> = {
+      sm: 'h-8 px-2.5 text-[13px]',
+      md: 'h-9 px-3 text-[13.5px]',
+      lg: 'h-11 px-3.5 text-sm',
+    }
+    return (
+      <InputGroup
+        ref={host}
+        className={`relative inline-flex shrink-0 cursor-text items-center gap-1.5 rounded-[10px] border border-black/[0.09] bg-white/75 text-neutral-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.035)] transition-[border-color,background-color,box-shadow] hover:border-black/[0.16] focus-within:border-[#007AFF]/65 focus-within:bg-white/95 focus-within:ring-[3px] focus-within:ring-[#007AFF]/15 has-[input:disabled]:cursor-not-allowed has-[input:disabled]:opacity-45 dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-neutral-100 dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.20)] dark:hover:border-white/[0.18] dark:focus-within:border-[#409CFF]/70 dark:focus-within:bg-white/[0.09] dark:focus-within:ring-[3px] dark:focus-within:ring-[#409CFF]/20 ${s.icon} ${fieldHeights[size]} ${width} ${className}`}
+      >
+        {start && <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">{start}</span>}
+        <Input
+          controller={field}
+          value={value}
+          defaultValue={defaultValue}
+          disabled={disabled}
+          readOnly={readOnly}
+          onValueChange={(next, details) => {
+            onValueChange?.(next, details)
+            queueMicrotask(() => setTyped(field.getValue() !== ''))
+          }}
+          className={`h-full min-w-0 flex-1 bg-transparent font-normal outline-none placeholder:text-neutral-400 dark:placeholder:text-neutral-500 disabled:cursor-not-allowed ${inputClassName}`}
+          {...rest}
+        />
+        {end && <span className="flex shrink-0 items-center whitespace-nowrap opacity-60 select-none">{end}</span>}
+        {out && (
+          <button
+            type="button"
+            aria-label={clearLabel}
+            onClick={clear}
+            className="flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-neutral-500 opacity-65 transition-colors hover:bg-black/8 hover:opacity-100 dark:text-neutral-300 dark:hover:bg-white/12"
+          >
+            <Cross />
+          </button>
+        )}
+      </InputGroup>
+    )
+  }
+
   return (
     <InputGroup
       ref={host}

@@ -193,10 +193,28 @@ export function Switch({
       className={`relative shrink-0 cursor-pointer touch-none rounded-full disabled:cursor-not-allowed disabled:opacity-40 ${focusRing}`}
       style={{ width: w, height: h }}
     >
+      {/* 兜底轨道与滑块：当 WebGL2 首帧未完成或上下文忙碌时依然清晰可见，WebGL2 绘出后会覆盖于其上 */}
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 rounded-full transition-colors duration-200"
+        style={{
+          background: on ? (color ?? '#007AFF') : 'rgba(142, 142, 147, 0.38)',
+        }}
+      >
+        <span
+          className="absolute rounded-full bg-white shadow-sm transition-all duration-200"
+          style={{
+            top: PAD * unit,
+            left: (PAD + (on ? travel : 0)) * unit,
+            width: KNOB.w * unit,
+            height: KNOB.h * unit,
+          }}
+        />
+      </span>
       <canvas
         ref={canvasRef}
         aria-hidden="true"
-        className="pointer-events-none absolute"
+        className="pointer-events-none absolute z-10"
         style={{
           left: -MARGIN.x * unit,
           top: -MARGIN.top * unit,

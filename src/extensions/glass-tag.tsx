@@ -6,7 +6,11 @@ import { useGlassConfig } from '../provider/GlassProvider'
 
 export type GlassTagColor = 'neutral' | 'blue' | 'emerald' | 'amber' | 'rose' | 'purple'
 
+/** 标签表面材质：默认 `'flat'` 为克制扁平徽标，避免浮窗内泛滥；需要浮在壁纸或立绘上方时传 `'glass'`。 */
+export type GlassTagSurface = 'flat' | 'glass'
+
 export interface GlassTagProps {
+  readonly surface?: GlassTagSurface
   readonly color?: GlassTagColor
   readonly dot?: boolean
   readonly selectable?: boolean
@@ -58,6 +62,7 @@ const COLOR_STYLES: Record<
 }
 
 export function GlassTag({
+  surface = 'flat',
   color = 'neutral',
   dot = false,
   selectable = false,
@@ -76,6 +81,7 @@ export function GlassTag({
   const [removed, setRemoved] = useState(false)
   if (removed) return null
 
+  const isGlass = surface === 'glass'
   const isSelected = selectable && (selected !== undefined ? selected : internalSel)
   const cfg = COLOR_STYLES[color]
   const sizeCls = size === 'sm' ? 'h-6 px-2.5 text-[11px] gap-1.5' : 'h-7 px-3 text-xs gap-1.5'
@@ -89,7 +95,7 @@ export function GlassTag({
 
   return (
     <span
-      data-glass-host=""
+      {...(isGlass ? { 'data-glass-host': '' } : {})}
       role={selectable ? 'button' : undefined}
       tabIndex={selectable ? 0 : undefined}
       aria-pressed={selectable ? isSelected : undefined}
@@ -104,17 +110,19 @@ export function GlassTag({
             }
           : undefined
       }
-      className={`relative inline-flex items-center rounded-full border font-medium select-none ${sizeCls} ${
+      className={`relative inline-flex items-center rounded-full border font-medium whitespace-nowrap transition-colors select-none ${sizeCls} ${
         isSelected ? cfg.activePill : cfg.pill
       } ${selectable ? 'cursor-pointer' : ''} ${className}`}
     >
-      <GlassLayer
-        material={isSelected ? 'tinted' : 'clear'}
-        tint={isDark ? 0.45 : 0.65}
-        blur={8}
-        swell={selectable}
-        pull={false}
-      />
+      {isGlass && (
+        <GlassLayer
+          material={isSelected ? 'tinted' : 'clear'}
+          tint={isDark ? 0.45 : 0.65}
+          blur={8}
+          swell={selectable}
+          pull={false}
+        />
+      )}
       {dot && (
         <span
           aria-hidden="true"
@@ -122,7 +130,7 @@ export function GlassTag({
         />
       )}
       {icon && <span className="inline-flex shrink-0">{icon}</span>}
-      <GlassSwap>{children}</GlassSwap>
+      {isGlass ? <GlassSwap>{children}</GlassSwap> : <span>{children}</span>}
       {closable && (
         <button
           type="button"

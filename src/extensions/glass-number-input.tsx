@@ -5,6 +5,8 @@ import { GlassLayer } from '../liquid-glass/glass-layer'
 import { useGlassConfig } from '../provider/GlassProvider'
 
 export interface GlassNumberInputProps {
+  /** 表面材质：默认 `'flat'` 为紧凑步进框；需要单独玻璃囊时传 `'glass'`。 */
+  readonly surface?: 'flat' | 'glass'
   readonly value?: number
   readonly defaultValue?: number
   readonly onValueChange?: (value: number) => void
@@ -20,6 +22,7 @@ export interface GlassNumberInputProps {
 }
 
 export function GlassNumberInput({
+  surface = 'flat',
   value,
   defaultValue = 0,
   onValueChange,
@@ -71,33 +74,46 @@ export function GlassNumberInput({
     }
   }
 
-  const heightCls = size === 'sm' ? 'h-8 text-xs' : size === 'lg' ? 'h-12 text-base' : 'h-10 text-sm'
+  const heightCls = size === 'sm' ? 'h-8 text-xs' : size === 'lg' ? 'h-11 text-base' : 'h-9 text-[13.5px]'
   const btnSizeCls = size === 'sm' ? 'w-7' : size === 'lg' ? 'w-10' : 'w-8'
 
+  const isGlass = surface === 'glass'
+
   return (
-    <div className={`inline-flex flex-col gap-1.5 ${className}`}>
+    <div className={`inline-flex flex-col items-start gap-1.5 ${className}`}>
       {label && (
-        <label htmlFor={id} className="text-xs font-medium opacity-80">
+        <label
+          htmlFor={id}
+          className="text-[12px] font-medium text-neutral-600 dark:text-neutral-300"
+        >
           {label}
         </label>
       )}
 
       <div
-        data-glass-host=""
-        className={`relative inline-flex items-center rounded-full border ${heightCls} ${
-          isDark
-            ? 'border-white/14 bg-white/[0.06] text-white'
-            : 'border-black/10 bg-black/[0.04] text-neutral-900'
+        {...(isGlass ? { 'data-glass-host': '' } : {})}
+        className={`relative inline-flex items-center border ${
+          isGlass
+            ? 'rounded-full'
+            : 'divide-x divide-black/[0.07] rounded-[10px] shadow-[inset_0_1px_2px_rgba(15,23,42,0.035)] dark:divide-white/[0.08] dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.20)]'
+        } ${heightCls} ${
+          isGlass
+            ? isDark
+              ? 'border-white/14 bg-white/[0.06] text-white'
+              : 'border-black/10 bg-black/[0.04] text-neutral-900'
+            : isDark
+              ? 'border-white/[0.10] bg-white/[0.06] text-neutral-100'
+              : 'border-black/[0.09] bg-white/75 text-neutral-900'
         } ${disabled ? 'opacity-45' : ''}`}
       >
-        <GlassLayer material="clear" tint={isDark ? 0.55 : 0.72} blur={10} swell={false} />
+        {isGlass && <GlassLayer material="clear" tint={isDark ? 0.55 : 0.72} blur={10} swell={false} />}
 
         <button
           type="button"
           aria-label="Decrease value"
           disabled={disabled || current <= min}
           onClick={e => bump(-1, e.shiftKey ? 10 : 1)}
-          className={`flex h-full ${btnSizeCls} shrink-0 cursor-pointer items-center justify-center rounded-l-full opacity-75 transition-opacity hover:bg-current/10 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30`}
+          className={`flex h-full ${btnSizeCls} shrink-0 cursor-pointer items-center justify-center ${isGlass ? 'rounded-l-full' : 'rounded-l-[9px]'} opacity-75 transition-colors hover:bg-black/[0.05] hover:opacity-100 dark:hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-30`}
         >
           −
         </button>
@@ -118,9 +134,9 @@ export function GlassNumberInput({
                 setDraft(null)
               }
             }}
-            className="w-16 bg-transparent text-center font-mono tabular-nums outline-none"
+            className="w-14 bg-transparent text-center font-mono tabular-nums outline-none"
           />
-          {suffix && <span className="pr-1 text-xs opacity-50 select-none">{suffix}</span>}
+          {suffix && <span className="pr-1.5 text-[11px] opacity-55 select-none">{suffix}</span>}
         </div>
 
         <button
@@ -128,7 +144,7 @@ export function GlassNumberInput({
           aria-label="Increase value"
           disabled={disabled || current >= max}
           onClick={e => bump(1, e.shiftKey ? 10 : 1)}
-          className={`flex h-full ${btnSizeCls} shrink-0 cursor-pointer items-center justify-center rounded-r-full opacity-75 transition-opacity hover:bg-current/10 hover:opacity-100 disabled:cursor-not-allowed disabled:opacity-30`}
+          className={`flex h-full ${btnSizeCls} shrink-0 cursor-pointer items-center justify-center ${isGlass ? 'rounded-r-full' : 'rounded-r-[9px]'} opacity-75 transition-colors hover:bg-black/[0.05] hover:opacity-100 dark:hover:bg-white/[0.08] disabled:cursor-not-allowed disabled:opacity-30`}
         >
           +
         </button>

@@ -2,9 +2,12 @@ import { FieldError } from '@ui-sdk/react/field';
 import { Input } from '@ui-sdk/react/input';
 import { type ComponentProps, type ReactNode } from 'react';
 import { type GlassMaterial, type GlassOptics } from './glass-layer';
+import { type GlassFormSurface } from '../extensions/glass-form';
 export type GlassInputSize = 'sm' | 'md' | 'lg';
 export type GlassInputProps = {
-    /** 32, 40 or 48 px tall. Default `md`. */
+    /** 表面材质：位于 `<GlassForm>` 内时默认 `'field'`（克制内凹磨砂槽），独立使用默认 `'glass'`。 */
+    surface?: GlassFormSurface;
+    /** 32, 40/36 or 48/44 px tall. Default `md`. */
     size?: GlassInputSize;
     /** Inside the glass, before the text: an icon, or text such as `https://`. Not part of the value. */
     start?: ReactNode;
@@ -62,7 +65,7 @@ export declare const INPUT_ERROR: {
         ease: string;
     };
 };
-export declare function GlassInput({ size, start, end, clearable, clearLabel, shake, material, tint, blur, optics, className, inputClassName, controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }: GlassInputProps): import("react").JSX.Element;
+export declare function GlassInput({ surface, size, start, end, clearable, clearLabel, shake, material, tint, blur, optics, className, inputClassName, controller, value, defaultValue, onValueChange, disabled, readOnly, ...rest }: GlassInputProps): import("react").JSX.Element;
 export type GlassInputErrorProps = {
     /** The message. Write it in the page's language. */
     children: ReactNode;

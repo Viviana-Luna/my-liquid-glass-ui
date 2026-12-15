@@ -12,7 +12,7 @@
 @source "../provider";
 @source "../extensions";
 
-@custom-variant dark (&:where(.dark, .dark *, [data-mlg-theme="dark"], [data-mlg-theme="dark"] *, [data-color-scheme="dark"], [data-color-scheme="dark"] *));
+@custom-variant dark (&:is(.dark, .dark *, [data-mlg-theme="dark"], [data-mlg-theme="dark"] *, [data-color-scheme="dark"], [data-color-scheme="dark"] *, [data-theme="dark"], [data-theme="dark"] *));
 
 :root {
   --mlg-accent: #0066ff;

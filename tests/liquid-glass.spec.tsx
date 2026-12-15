@@ -258,4 +258,225 @@ describe('my-liquid-glass-ui complete 41-component catalog', () => {
     })
     expect(onLoadData).toHaveBeenCalledTimes(1)
   })
+
+  it('supports restrained non-glass interior variants for Button, Tag, Textarea and NumberInput', () => {
+    const host = render(
+      <div>
+        <UI.GlassButton data-testid="btn-glass">玻璃按钮</UI.GlassButton>
+        <UI.GlassButton data-testid="btn-subtle" variant="subtle">
+          浅底按钮
+        </UI.GlassButton>
+        <UI.GlassButton data-testid="btn-solid" variant="solid">
+          主按钮
+        </UI.GlassButton>
+        <UI.GlassButton data-testid="btn-danger" variant="danger">
+          危险按钮
+        </UI.GlassButton>
+        <span data-testid="tag-flat-wrap">
+          <UI.GlassTag>平铺标签</UI.GlassTag>
+        </span>
+        <span data-testid="tag-glass-wrap">
+          <UI.GlassTag surface="glass">玻璃标签</UI.GlassTag>
+        </span>
+        <UI.GlassTextarea data-testid="ta-flat" placeholder="flat" />
+        <UI.GlassTextarea data-testid="ta-glass" surface="glass" placeholder="glass" />
+        <UI.GlassNumberInput data-testid="num-flat" defaultValue={5} />
+        <UI.GlassNumberInput data-testid="num-glass" surface="glass" defaultValue={5} />
+      </div>,
+    )
+
+    expect(host.querySelector('[data-testid="btn-glass"]')?.hasAttribute('data-glass-host')).toBe(true)
+    expect(host.querySelector('[data-testid="btn-subtle"]')?.hasAttribute('data-glass-host')).toBe(false)
+    expect(host.querySelector('[data-testid="btn-solid"]')?.hasAttribute('data-glass-host')).toBe(false)
+    expect(host.querySelector('[data-testid="btn-danger"]')?.hasAttribute('data-glass-host')).toBe(false)
+
+    const flatTagEl = host.querySelector('[data-testid="tag-flat-wrap"]')?.firstElementChild
+    const glassTagEl = host.querySelector('[data-testid="tag-glass-wrap"]')?.firstElementChild
+    expect(flatTagEl?.hasAttribute('data-glass-host')).toBe(false)
+    expect(glassTagEl?.hasAttribute('data-glass-host')).toBe(true)
+
+    const flatTextareaHost = host.querySelector('[data-testid="ta-flat"]')?.parentElement
+    const glassTextareaHost = host.querySelector('[data-testid="ta-glass"]')?.parentElement
+    expect(flatTextareaHost?.hasAttribute('data-glass-host')).toBe(false)
+    expect(glassTextareaHost?.hasAttribute('data-glass-host')).toBe(true)
+
+    const numInputs = host.querySelectorAll('input[inputmode="decimal"]')
+    expect(numInputs[0]?.closest('[data-glass-host]')).toBeNull()
+    expect(numInputs[1]?.closest('[data-glass-host]')).not.toBeNull()
+  })
+
+  it('auto-switches GlassInput/GlassSelect inside GlassForm to field surface while preserving standalone glass', () => {
+    const host = render(
+      <div>
+        <UI.GlassInput data-testid="standalone-in" placeholder="独立玻璃输入框" />
+        <UI.GlassSelect
+          aria-label="独立玻璃选择器"
+          options={[{ value: 'a', label: 'A' }]}
+          defaultValue="a"
+        />
+
+        <UI.GlassForm>
+          <UI.GlassFormSection title="系统分组" layout="rows">
+            <UI.GlassFormRow label="开启功能" description="右侧开关行">
+              <UI.Switch aria-label="开启功能" checked />
+            </UI.GlassFormRow>
+          </UI.GlassFormSection>
+
+          <UI.GlassFormSection title="字段分组" layout="grid" columns={2}>
+            <UI.GlassField label="名称">
+              <UI.GlassInput data-testid="form-in" placeholder="表单输入框" />
+            </UI.GlassField>
+            <UI.GlassSelect
+              aria-label="表单选择器"
+              options={[{ value: 'b', label: 'B' }]}
+              defaultValue="b"
+            />
+          </UI.GlassFormSection>
+
+          <UI.GlassPanel data-testid="form-panel">内部面板</UI.GlassPanel>
+          <span data-testid="form-empty-wrap">
+            <UI.GlassEmpty title="暂无条目" />
+          </span>
+          <UI.GlassButton data-testid="btn-primary" variant="primary">
+            保存配置
+          </UI.GlassButton>
+        </UI.GlassForm>
+      </div>,
+    )
+
+    expect(host.querySelector('[data-testid="standalone-in"]')?.closest('[data-glass-host]')).not.toBeNull()
+    expect(host.querySelector('button[aria-label="独立玻璃选择器"]')?.hasAttribute('data-glass-host')).toBe(true)
+
+    expect(host.querySelector('[data-testid="form-in"]')?.closest('[data-glass-host]')).toBeNull()
+    const formSelectTrigger = host.querySelector<HTMLButtonElement>('button[aria-label="表单选择器"]')!
+    expect(formSelectTrigger.hasAttribute('data-glass-host')).toBe(false)
+
+    act(() => {
+      formSelectTrigger.click()
+    })
+    const fieldPopup = document.body.querySelector('[data-glass-field-popup]')
+    expect(fieldPopup).not.toBeNull()
+    expect(fieldPopup?.hasAttribute('data-glass-popup')).toBe(false)
+    expect(fieldPopup?.textContent).toContain('B')
+
+    expect(host.querySelector('[data-testid="form-panel"]')?.textContent).toContain('内部面板')
+    const emptyEl = host.querySelector('[data-testid="form-empty-wrap"]')?.firstElementChild
+    expect(emptyEl?.textContent).toContain('暂无条目')
+    expect(emptyEl?.hasAttribute('data-glass-host')).toBe(false)
+    expect(host.querySelector('[data-testid="btn-primary"]')?.hasAttribute('data-glass-host')).toBe(false)
+  })
+
+  it('supports position presets, per-axis offset and aligned expanded headers in GlassToaster', () => {
+    const originalMatchMedia = window.matchMedia
+    const originalResizeObserver = globalThis.ResizeObserver
+    class MockResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    }
+    Object.defineProperty(globalThis, 'ResizeObserver', {
+      configurable: true,
+      writable: true,
+      value: MockResizeObserver,
+    })
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      writable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: false,
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    })
+
+    try {
+      const topRightQueue = UI.createToaster()
+      render(
+        <UI.GlassToaster
+          toaster={topRightQueue}
+          position="top-right"
+          gather={false}
+          offset={{ x: 16, y: 44 }}
+          expanded
+          labels={{ less: '收起', clear: '清空' }}
+        />,
+      )
+      act(() => {
+        topRightQueue('第一条通知')
+        topRightQueue('第二条通知')
+      })
+
+      const rightRegion = document.body.querySelector<HTMLElement>('[data-slot="toast-region"][data-position="top-right"]')
+      expect(rightRegion).not.toBeNull()
+      expect(rightRegion?.dataset.align).toBe('end')
+      expect(rightRegion?.style.top).toContain('44px')
+      expect(rightRegion?.style.right).toContain('16px')
+      const rightHead = rightRegion?.querySelector<HTMLElement>('[data-toast-head]')
+      expect(rightHead?.dataset.align).toBe('end')
+
+      const topCenterQueue = UI.createToaster()
+      render(
+        <UI.GlassToaster
+          toaster={topCenterQueue}
+          position="top-center"
+          gather={false}
+          offset={{ x: 16, y: 44 }}
+          expanded
+          labels={{ less: '收起', clear: '清空' }}
+        />,
+      )
+      act(() => {
+        topCenterQueue('居中通知 A')
+        topCenterQueue('居中通知 B')
+      })
+
+      const centerRegion = document.body.querySelector<HTMLElement>('[data-slot="toast-region"][data-position="top-center"]')
+      expect(centerRegion).not.toBeNull()
+      expect(centerRegion?.dataset.align).toBe('center')
+      expect(centerRegion?.style.left).toBe('50%')
+      const centerHead = centerRegion?.querySelector<HTMLElement>('[data-toast-head]')
+      expect(centerHead?.dataset.align).toBe('center')
+
+      const topLeftQueue = UI.createToaster()
+      render(
+        <UI.GlassToaster
+          toaster={topLeftQueue}
+          position="top-left"
+          gather={false}
+          offset={{ x: 16, y: 44 }}
+          expanded
+          labels={{ less: '收起', clear: '清空' }}
+        />,
+      )
+      act(() => {
+        topLeftQueue('左上通知 A')
+        topLeftQueue('左上通知 B')
+      })
+
+      const leftRegion = document.body.querySelector<HTMLElement>('[data-slot="toast-region"][data-position="top-left"]')
+      expect(leftRegion).not.toBeNull()
+      expect(leftRegion?.dataset.align).toBe('start')
+      expect(leftRegion?.style.left).toContain('16px')
+      const leftHead = leftRegion?.querySelector<HTMLElement>('[data-toast-head]')
+      expect(leftHead?.dataset.align).toBe('start')
+      const leftButtons = leftHead?.querySelectorAll('button')
+      expect(leftButtons?.[0]?.getAttribute('aria-label')).toBe('清空')
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        configurable: true,
+        writable: true,
+        value: originalMatchMedia,
+      })
+      Object.defineProperty(globalThis, 'ResizeObserver', {
+        configurable: true,
+        writable: true,
+        value: originalResizeObserver,
+      })
+    }
+  })
 })

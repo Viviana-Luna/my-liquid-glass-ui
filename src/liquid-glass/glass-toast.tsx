@@ -48,13 +48,80 @@ import { GLASS_REVEAL, GlassLayer, GlassReveal, type GlassOptics } from './glass
 export { createToaster, toast } from '@ui-sdk/react/toast'
 export type { ToastData as GlassToastData } from '@ui-sdk/react/toast'
 
+export type GlassToastPosition =
+  | 'top-left'
+  | 'top-center'
+  | 'top-right'
+  | 'bottom-left'
+  | 'bottom-center'
+  | 'bottom-right'
+
+export type GlassToastOffset =
+  | number
+  | {
+      readonly x?: number
+      readonly y?: number
+      readonly top?: number
+      readonly bottom?: number
+      readonly left?: number
+      readonly right?: number
+    }
+
+function resolvePlacement(
+  position?: GlassToastPosition,
+  side?: ToastRegionProps['side'],
+  align?: ToastRegionProps['align'],
+): { side: 'top' | 'bottom'; align: 'start' | 'center' | 'end' } {
+  if (position) {
+    switch (position) {
+      case 'top-left':
+        return { side: 'top', align: 'start' }
+      case 'top-center':
+        return { side: 'top', align: 'center' }
+      case 'top-right':
+        return { side: 'top', align: 'end' }
+      case 'bottom-left':
+        return { side: 'bottom', align: 'start' }
+      case 'bottom-center':
+        return { side: 'bottom', align: 'center' }
+      case 'bottom-right':
+        return { side: 'bottom', align: 'end' }
+    }
+  }
+  return {
+    side: side === 'bottom' ? 'bottom' : 'top',
+    align: align === 'start' || align === 'center' || align === 'end' ? align : 'end',
+  }
+}
+
+function resolveOffset(
+  offset: GlassToastOffset,
+  side: 'top' | 'bottom',
+  align: 'start' | 'center' | 'end',
+): { x: number; y: number } {
+  if (typeof offset === 'number') {
+    const safe = Math.max(0, offset)
+    return { x: safe, y: safe }
+  }
+  const yRaw = (side === 'top' ? offset.top : offset.bottom) ?? offset.y ?? 16
+  const xRaw = (align === 'start' ? offset.left : offset.right) ?? offset.x ?? 16
+  return {
+    x: Math.max(0, xRaw),
+    y: Math.max(0, yRaw),
+  }
+}
+
 export type GlassToasterProps = {
   /** Renders each toast, with `GlassToast` and its parts. Left out, every toast is a `GlassToast` with its icon, title, description, cancel button and action. */
   children?: (toast: ToastData<ReactNode>, item: ToastItem<ReactNode>) => ReactNode
   /** The page leans in towards a toast as it arrives, and ripples as it lets go (default `true`). `false` leaves the page still. */
   gather?: boolean
-  /** How far the stack keeps from the edges of the screen, in px (default 16). */
-  offset?: number
+  /** Unified screen corner or center preset (defaults to `'top-right'` when `position`, `side`, and `align` are omitted). */
+  position?: GlassToastPosition
+  /** How far the stack keeps from the edges of the screen, in px or per-axis `{ x, y }` / edge overrides (default 16). */
+  offset?: GlassToastOffset
+  /** Whether the expanded list header renders backdrop haze behind itself (defaults to `true` only when `title` is provided). */
+  haze?: boolean
   /** A name for the list, shown at the start of its header while the stack is open (Notifications, an app's name). Left out, the header is its two buttons alone. */
   title?: ReactNode
   /** The words on the header's buttons, in the page's language (default `{ less: 'Show less', clear: 'Clear' }`). */
@@ -136,8 +203,8 @@ const HEAD = ROW + 10
  * header renders, so /toast-lab can tune it.
  */
 export const HAZE = { x: 40, top: 50, bottom: 40, rampX: 143, rampTop: 120, rampBottom: 0, layers: 4, peak: 2 }
-/** HAZE's layers for the toasts' blur of `blur` px, cut by `cut` px at the sides: how blurred each is, and its mask. */
-function hazeLayers(blur: number, cut: { left: number; right: number }) {
+/** HAZE's layers for the toasts' blur of `blur` px, cut by `cut` px at the sides/top: how blurred each is, and its mask. */
+function hazeLayers(blur: number, cut: { left: number; right: number; top: number }) {
   const n = Math.max(1, Math.round(HAZE.layers))
   // (1² + 2² + … + n²: layer k is k times as blurred as the first.)
   const squares = (n * (n + 1) * (2 * n + 1)) / 6
@@ -146,7 +213,7 @@ function hazeLayers(blur: number, cut: { left: number; right: number }) {
     // From nothing at the edge to whole a step further in, on each side of an axis.
     const at = (length: number, step: number, less = 0) => `${((Math.max(0, length) * step) / n - less).toFixed(1)}px`
     const across = `linear-gradient(to right, transparent ${at(HAZE.rampX, i, cut.left)}, #000 ${at(HAZE.rampX, i + 1, cut.left)}, #000 calc(100% - ${at(HAZE.rampX, i + 1, cut.right)}), transparent calc(100% - ${at(HAZE.rampX, i, cut.right)}))`
-    const down = `linear-gradient(to bottom, transparent ${at(HAZE.rampTop, i)}, #000 ${at(HAZE.rampTop, i + 1)}, #000 calc(100% - ${at(HAZE.rampBottom, i + 1)}), transparent calc(100% - ${at(HAZE.rampBottom, i)}))`
+    const down = `linear-gradient(to bottom, transparent ${at(HAZE.rampTop, i, cut.top)}, #000 ${at(HAZE.rampTop, i + 1, cut.top)}, #000 calc(100% - ${at(HAZE.rampBottom, i + 1)}), transparent calc(100% - ${at(HAZE.rampBottom, i)}))`
     return { blur: `blur(${((most * (i + 1)) / Math.sqrt(squares)).toFixed(2)}px)`, mask: `${across}, ${down}` }
   })
 }
@@ -230,7 +297,7 @@ const MOTION =
 const BUTTON =
   'inline-flex h-8 shrink-0 cursor-pointer items-center justify-center rounded-full px-3.5 text-[13px] font-semibold whitespace-nowrap outline-none transition-[background-color,scale,opacity] duration-150 select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.97] motion-reduce:active:scale-100 data-[pending]:opacity-60'
 
-type Glass = { tint: number; blur: number; optics: GlassOptics; side: 'top' | 'bottom'; gather: boolean; moved: (host: HTMLElement | null) => void; seen: (region: HTMLElement) => void }
+type Glass = { tint: number; blur: number; optics: GlassOptics; side: 'top' | 'bottom'; align: 'start' | 'center' | 'end'; gather: boolean; moved: (host: HTMLElement | null) => void; seen: (region: HTMLElement) => void }
 const GlassContext = createContext<Glass | null>(null)
 
 /**
@@ -309,9 +376,11 @@ function useOneStand(toaster: typeof pageToaster, place: string) {
  * from anywhere. It stands in the top layer, 16 px from the edges of the screen: at the end of the top
  * edge (the top right corner), or on the side and the end you give it.
  */
-export function GlassToaster({ children, gather = true, offset = 16, title, labels, tint = TINT, blur = BLUR, optics, className = '', side = 'top', align = 'end', expanded = false, toaster, ...rest }: GlassToasterProps) {
+export function GlassToaster({ children, gather = true, position, offset = 16, haze, title, labels, tint = TINT, blur = BLUR, optics, className = '', side, align, expanded = false, toaster, ...rest }: GlassToasterProps) {
   const moved = useFollow()
-  useOneStand(toaster ?? pageToaster, `${side} ${align}`)
+  const { side: resolvedSide, align: resolvedAlign } = resolvePlacement(position, side, align)
+  const { x: offsetX, y: offsetY } = resolveOffset(offset, resolvedSide, resolvedAlign)
+  useOneStand(toaster ?? pageToaster, `${resolvedSide} ${resolvedAlign}`)
   // The stack is a pile until it is pressed, then a list until it is told to show less.
   const [listed, setListed] = useState(false)
   const [region, setRegion] = useState<HTMLElement | null>(null)
@@ -340,6 +409,13 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
     watch.observe(region, { attributes: true, attributeFilter: ['style'] })
     return () => watch.disconnect()
   }, [region])
+  useLayoutEffect(() => {
+    if (!region) return
+    region.querySelectorAll<HTMLElement>('[data-glass-host]').forEach((el) => {
+      el.dispatchEvent(new Event('glass-measure'))
+      moved(el)
+    })
+  }, [region, resolvedSide, resolvedAlign, offsetX, offsetY, moved])
   // A list of one is a toast: it closes by itself. Not before the others have gone, though: a
   // list that folded while its toasts were leaving threw them at the edge as they faded.
   useEffect(() => {
@@ -357,14 +433,15 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
     () => ({
       tint,
       blur,
-      side,
+      side: resolvedSide,
+      align: resolvedAlign,
       gather,
       moved,
       seen: setRegion,
       optics: { ...OPTICS, ...optics, dark: { ...DARK, ...(optics?.borderColor ? { borderColor: optics.borderColor } : null), ...(optics?.borderAlpha !== undefined ? { borderAlpha: optics.borderAlpha } : null), ...optics?.dark } },
     }),
     // (`moved` does the same for as long as the toaster lives.)
-    [tint, blur, side, gather, optics],
+    [tint, blur, resolvedSide, resolvedAlign, gather, optics],
   )
   // A press on the pile opens it: on a toast, not on one of its buttons, and not at the end of a swipe.
   const down = useRef({ x: 0, y: 0 })
@@ -383,18 +460,29 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
   // The header of a list at the bottom: above the list, a gap over its newest toast. It follows the
   // list as toasts come and go, and keeps the last place it had once there is no list to head.
   const lift =
-    side === 'bottom'
+    resolvedSide === 'bottom'
       ? headed
         ? `calc(-1 * (var(--toast-stack-height, 0px) + (var(--toast-count, 1) - 1) * ${GAP}px + ${HEAD - ROW}px))`
         : `${-(held.current.stack + (held.current.count - 1) * GAP + HEAD - ROW)}px`
       : undefined
   // Where the region stands. Written here, not left to the stylesheet: it is a popover, and the
   // browser's own rule for one (`inset: 0; margin: auto`) would otherwise centre it.
-  const edge = `${Math.max(0, offset)}px`
+  const edgeX = `${offsetX}px`
+  const edgeY = `${offsetY}px`
+  const hasTitle = title !== undefined && title !== null && title !== false
+  const showHaze = haze ?? hasTitle
+  const dataPosition = `${resolvedSide}-${resolvedAlign === 'start' ? 'left' : resolvedAlign === 'center' ? 'center' : 'right'}`
   const place: Record<string, string | number> = {
-    inset: 'auto',
-    [side]: side === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${edge})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${edge})`,
-    ...(align === 'center' ? { left: '50%', translate: '-50% 0' } : align === 'start' ? { insetInlineStart: `calc(env(safe-area-inset-left, 0px) + ${edge})` } : { insetInlineEnd: `calc(env(safe-area-inset-right, 0px) + ${edge})` }),
+    top: 'auto',
+    bottom: 'auto',
+    left: 'auto',
+    right: 'auto',
+    [resolvedSide]: resolvedSide === 'top' ? `calc(env(safe-area-inset-top, 0px) + ${edgeY})` : `calc(var(--keyboard-inset, 0px) + env(safe-area-inset-bottom, 0px) + ${edgeY})`,
+    ...(resolvedAlign === 'center'
+      ? { left: '50%', translate: '-50% 0' }
+      : resolvedAlign === 'start'
+        ? { left: `calc(env(safe-area-inset-left, 0px) + ${edgeX})`, translate: '0 0' }
+        : { right: `calc(env(safe-area-inset-right, 0px) + ${edgeX})`, translate: '0 0' }),
     '--glass-toast-gap': `${GAP}px`,
     // A pile (0) or a list (1), the room the list's header takes, and whether the toasts behind the newest have their corner buttons.
     '--glass-toast-open': open ? 1 : 0,
@@ -410,9 +498,11 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
         // No glass pictures the toasts: they stand over the page, and they move.
         data-glass-skip=""
         data-listed={open ? '' : undefined}
+        data-position={dataPosition}
+        data-align={resolvedAlign}
         toaster={toaster}
-        side={side}
-        align={align}
+        side={resolvedSide}
+        align={resolvedAlign}
         expanded={open}
         style={place as CSSProperties}
         onPointerDown={(event: ReactPointerEvent<HTMLElement>) => (down.current = { x: event.clientX, y: event.clientY })}
@@ -441,7 +531,9 @@ export function GlassToaster({ children, gather = true, offset = 16, title, labe
         createPortal(
           <ToastHead
             shown={headed}
-            side={side}
+            side={resolvedSide}
+            align={resolvedAlign}
+            showHaze={showHaze}
             lift={lift}
             title={title}
             less={expanded ? undefined : (labels?.less ?? 'Show less')}
@@ -485,13 +577,13 @@ function Face({ word, at, children }: { word: string; at: 'rest' | 'reach'; chil
  * (The row and its frost fade layer by layer: a backdrop blur inside an element that fades sees
  * nothing of the page until the fade is over.)
  */
-function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onClear }: { shown: boolean; side: 'top' | 'bottom'; lift?: string; title: ReactNode; less?: string; clear: string; moved: (host: HTMLElement | null) => void; onLess: () => void; onClear: () => void }) {
+function ToastHead({ shown, side, align, showHaze, lift, title, less, clear, moved, onLess, onClear }: { shown: boolean; side: 'top' | 'bottom'; align: 'start' | 'center' | 'end'; showHaze: boolean; lift?: string; title: ReactNode; less?: string; clear: string; moved: (host: HTMLElement | null) => void; onLess: () => void; onClear: () => void }) {
   const row = useRef<HTMLDivElement>(null)
   const glass = useContext(GlassContext)
   const blur = glass?.blur ?? BLUR
   // How far the frost reaches past the row's sides, and how much of that would be past the edges of the screen (`cut`): it is cut there.
   const reach = Math.max(0, HAZE.x)
-  const [cut, setCut] = useState({ left: 0, right: 0 })
+  const [cut, setCut] = useState({ left: 0, right: 0, top: 0 })
   useLayoutEffect(() => {
     const el = row.current
     if (!el) return
@@ -499,12 +591,14 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
       const box = el.getBoundingClientRect()
       const left = Math.max(0, Math.ceil(reach - box.left))
       const right = Math.max(0, Math.ceil(reach - (document.documentElement.clientWidth - box.right)))
-      setCut((was) => (was.left === left && was.right === right ? was : { left, right }))
+      const topReach = side === 'top' ? Math.min(HAZE.top, Math.max(0, Math.floor(box.top))) : HAZE.top
+      const top = Math.max(0, HAZE.top - topReach)
+      setCut((was) => (was.left === left && was.right === right && was.top === top ? was : { left, right, top }))
     }
     measure()
     window.addEventListener('resize', measure)
     return () => window.removeEventListener('resize', measure)
-  }, [reach])
+  }, [reach, side, align, showHaze])
   const haze = hazeLayers(blur, cut)
   const [clearing, setClearing] = useState(false)
   // The buttons change width by CSS, and the row is moved by it: their glass follows as the toasts' does.
@@ -515,58 +609,103 @@ function ToastHead({ shown, side, lift, title, less, clear, moved, onLess, onCle
     follow()
     el.addEventListener('transitionrun', follow)
     return () => el.removeEventListener('transitionrun', follow)
-  }, [moved])
+  }, [moved, align, showHaze])
   useEffect(() => {
     if (!shown) setClearing(false)
   }, [shown])
   const icon = { viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2.5, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true, className: 'pointer-events-none size-3' } as const
   const pill = `gap-0! transition-[padding] ${GLASS_REVEAL}`
   const fade = `transition-opacity duration-300 ease-out ${shown ? 'opacity-100' : 'opacity-0'}`
+  const hasTitle = title !== undefined && title !== null && title !== false
+  const lessButton = less !== undefined && (
+    <GlassButton
+      key="less"
+      size="sm"
+      tint={1}
+      pull={false}
+      aria-label={less}
+      onClick={onLess}
+      onPointerEnter={() => setClearing(false)}
+      className={`${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`}
+    >
+      <Face word={less} at="rest">
+        <svg {...icon}>
+          {/* Towards the pile: the list folds up at the top of the screen, down at the bottom. */}
+          <path d={side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
+        </svg>
+      </Face>
+    </GlassButton>
+  )
+  const clearButton = (
+    <GlassButton
+      key="clear"
+      size="sm"
+      tint={1}
+      pull={false}
+      aria-label={clear}
+      onClick={onClear}
+      onPointerEnter={() => setClearing(true)}
+      onPointerLeave={() => setClearing(false)}
+      onFocus={(event: FocusEvent<HTMLElement>) => event.target.matches(':focus-visible') && setClearing(true)}
+      onBlur={() => setClearing(false)}
+      className={`${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`}
+    >
+      <Face word={clear} at="reach">
+        <svg {...icon}>
+          <path d="M6 6l12 12M18 6L6 18" />
+        </svg>
+      </Face>
+    </GlassButton>
+  )
+  const rowLayout = hasTitle
+    ? 'justify-between pr-1.5 pl-4'
+    : align === 'center'
+      ? 'justify-center px-1.5'
+      : align === 'start'
+        ? 'justify-start pl-1.5 pr-4'
+        : 'justify-end pr-1.5 pl-4'
   return (
     <div
       ref={row}
       inert={!shown}
+      data-toast-head=""
+      data-align={align}
       className={`absolute inset-x-0 h-11 transition-[translate] duration-300 ease-out motion-reduce:transition-none ${side === 'top' ? 'top-0' : 'bottom-0'} ${shown ? '' : `pointer-events-none ${lift ? '' : 'translate-y-2'}`}`}
       // (Hidden, it waits 8 px nearer the list, as it does at the top.)
       style={lift ? { translate: `0 calc(${lift} + ${shown ? 0 : 8}px)` } : undefined}
     >
-      <span aria-hidden className="pointer-events-none absolute" style={{ top: -HAZE.top, bottom: -HAZE.bottom, left: cut.left - reach, right: cut.right - reach }}>
-        {haze.map((layer, i) => (
-          <span key={i} className={`absolute inset-0 ${fade}`} style={{ backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
-        ))}
-      </span>
+      {showHaze && (
+        <span aria-hidden className="pointer-events-none absolute" style={{ top: cut.top - HAZE.top, bottom: -HAZE.bottom, left: cut.left - reach, right: cut.right - reach }}>
+          {haze.map((layer, i) => (
+            <span key={i} className={`absolute inset-0 ${fade}`} style={{ backdropFilter: layer.blur, WebkitBackdropFilter: layer.blur, maskImage: layer.mask, WebkitMaskImage: layer.mask, maskComposite: 'intersect', WebkitMaskComposite: 'source-in' }} />
+          ))}
+        </span>
+      )}
       {/* The name in the tone of the toasts' glass (the page's own colour before it draws, and without WebGL2). */}
-      <div className={`relative flex h-full items-center gap-2 pr-1.5 pl-4 group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade}`}>
-        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
+      <div className={`relative flex h-full items-center gap-2 ${rowLayout} group-has-[[data-glass-toast][data-glass-tone=dark]]/toaster:text-white group-has-[[data-glass-toast][data-glass-tone=light]]/toaster:text-neutral-900 ${fade}`}>
         <Reaching.Provider value={clearing}>
-          {less !== undefined && (
-            <GlassButton size="sm" tint={1} pull={false} aria-label={less} onClick={onLess} className={`${pill} ${clearing ? 'px-2.5!' : 'px-3.5!'}`}>
-              <Face word={less} at="rest">
-                <svg {...icon}>
-                  {/* Towards the pile: the list folds up at the top of the screen, down at the bottom. */}
-                  <path d={side === 'top' ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} />
-                </svg>
-              </Face>
-            </GlassButton>
+          {hasTitle ? (
+            <>
+              <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">{title}</span>
+              {lessButton}
+              {clearButton}
+            </>
+          ) : align === 'center' ? (
+            <div className="inline-flex items-center gap-2" onPointerLeave={() => setClearing(false)}>
+              {lessButton}
+              {clearButton}
+            </div>
+          ) : align === 'start' ? (
+            <>
+              {clearButton}
+              {lessButton}
+            </>
+          ) : (
+            <>
+              {lessButton}
+              {clearButton}
+            </>
           )}
-          <GlassButton
-            size="sm"
-            tint={1}
-            pull={false}
-            aria-label={clear}
-            onClick={onClear}
-            onPointerEnter={() => setClearing(true)}
-            onPointerLeave={() => setClearing(false)}
-            onFocus={(event: FocusEvent<HTMLElement>) => event.target.matches(':focus-visible') && setClearing(true)}
-            onBlur={() => setClearing(false)}
-            className={`${pill} ${clearing ? 'px-3.5!' : 'px-2.5!'}`}
-          >
-            <Face word={clear} at="reach">
-              <svg {...icon}>
-                <path d="M6 6l12 12M18 6L6 18" />
-              </svg>
-            </Face>
-          </GlassButton>
         </Reaching.Provider>
       </div>
     </div>
@@ -731,10 +870,12 @@ export function GlassToastClose({ className = '', ...rest }: { className?: strin
  * It is gone the moment the toast begins to leave.
  */
 function ToastCorner() {
+  const glass = useContext(GlassContext)
+  const corner = glass?.align === 'start' ? '-top-1.5 -right-1.5' : '-top-1.5 -left-1.5'
   return (
     <ToastClose
       aria-label="Close"
-      className="absolute -top-1.5 -left-1.5 z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100"
+      className={`absolute ${corner} z-[1] grid size-5.5 cursor-pointer place-items-center rounded-full bg-white text-neutral-600 opacity-0 shadow-[0_0_0_0.5px_rgb(0_0_0/0.12),0_2px_6px_rgb(0_0_0/0.12)] outline-none transition-[opacity,scale] duration-150 group-hover/toast:opacity-100 group-focus-visible/toast:opacity-100 group-has-[:focus-visible]/toast:opacity-100 hover:text-neutral-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#3291FF] active:scale-[0.92] motion-reduce:active:scale-100 group-[:not([data-front])]/toast:[visibility:var(--glass-toast-behind)] group-data-[ending-style]/toast:invisible! group-data-[glass-tone=dark]/toast:bg-neutral-800 group-data-[glass-tone=dark]/toast:text-neutral-300 group-data-[glass-tone=dark]/toast:shadow-[0_0_0_0.5px_rgb(255_255_255/0.2),0_2px_6px_rgb(0_0_0/0.3)] group-data-[glass-tone=dark]/toast:hover:text-white [@media(hover:none)]:opacity-100`}
     >
       <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.75} strokeLinecap="round" className="pointer-events-none size-2.5">
         <path d="M6 6l12 12M18 6L6 18" />

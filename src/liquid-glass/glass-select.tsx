@@ -25,6 +25,7 @@ import type { CSSProperties, ReactNode } from 'react'
 
 import type { GlassTempo } from './engine'
 import { GlassPopupAnchor, GlassPopupSurface, useGlassPopup } from './glass-popup'
+import { useGlassFormSurface, type GlassFormSurface } from '../extensions/glass-form'
 
 export type GlassSelectSize = 'sm' | 'md' | 'lg'
 
@@ -36,6 +37,8 @@ export type GlassSelectOption = {
 }
 
 export type GlassSelectProps = {
+  /** 表面材质：位于 `<GlassForm>` 内时默认 `'field'`（克制内凹磨砂槽 + 磨砂浮层菜单），独立使用默认 `'glass'`。 */
+  surface?: GlassFormSurface
   label?: ReactNode
   'aria-label'?: string
   options: readonly GlassSelectOption[]
@@ -65,7 +68,14 @@ const ITEM_SIZES: Record<GlassSelectSize, string> = {
   lg: 'h-10 rounded-2xl px-3.5 text-[15px]',
 }
 
+const FIELD_TRIGGER_SIZES: Record<GlassSelectSize, string> = {
+  sm: 'h-8 rounded-[10px] px-2.5 text-[13px]',
+  md: 'h-9 rounded-[10px] px-3 text-[13.5px]',
+  lg: 'h-11 rounded-[10px] px-3.5 text-sm',
+}
+
 export function GlassSelect({
+  surface,
   label,
   'aria-label': ariaLabel,
   options,
@@ -81,6 +91,9 @@ export function GlassSelect({
   triggerClassName = '',
   contentClassName = '',
 }: GlassSelectProps) {
+  const formSurface = useGlassFormSurface()
+  const effectiveSurface = surface ?? formSurface
+  const isField = effectiveSurface === 'field'
   const popup = useGlassPopup({ matchWidth: true, tempo })
   const controlled = value !== undefined ? { value } : {}
   const initial = defaultValue !== undefined ? { defaultValue } : {}
@@ -125,29 +138,46 @@ export function GlassSelect({
       disabled={disabled}
       name={name}
     >
-      <div className={`flex ${hasWidth ? '' : 'w-64'} flex-col gap-2 ${className}`}>
+      <div className={`flex ${hasWidth ? '' : 'w-64'} flex-col ${isField ? 'gap-1.5' : 'gap-2'} ${className}`}>
         {label !== undefined && label !== null && label !== '' && (
-          <SelectLabel className="text-sm font-medium text-neutral-900 dark:text-white">{label}</SelectLabel>
+          <SelectLabel
+            className={
+              isField
+                ? 'text-[12px] font-medium text-neutral-600 dark:text-neutral-300'
+                : 'text-sm font-medium text-neutral-900 dark:text-white'
+            }
+          >
+            {label}
+          </SelectLabel>
         )}
         <SelectTrigger
-          data-glass-host=""
+          {...(isField ? {} : { 'data-glass-host': '' })}
           aria-label={ariaLabel}
-          className={`flex w-full cursor-pointer items-center justify-between gap-2 border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${TRIGGER_SIZES[size]} ${triggerClassName}`}
+          className={
+            isField
+              ? `flex w-full cursor-pointer items-center justify-between gap-2 border border-black/[0.09] bg-white/75 font-normal text-neutral-900 shadow-[inset_0_1px_2px_rgba(15,23,42,0.035)] transition-[border-color,background-color,box-shadow] outline-none select-none hover:border-black/[0.16] focus-visible:border-[#007AFF]/65 focus-visible:ring-[3px] focus-visible:ring-[#007AFF]/15 disabled:cursor-not-allowed disabled:opacity-45 dark:border-white/[0.10] dark:bg-white/[0.06] dark:text-neutral-100 dark:shadow-[inset_0_1px_2px_rgba(0,0,0,0.20)] dark:hover:border-white/[0.18] dark:focus-visible:border-[#409CFF]/70 dark:focus-visible:ring-[3px] dark:focus-visible:ring-[#409CFF]/20 ${FIELD_TRIGGER_SIZES[size]} ${triggerClassName}`
+              : `flex w-full cursor-pointer items-center justify-between gap-2 border border-black/10 bg-white/60 font-medium text-neutral-900 outline-none select-none focus-visible:ring-2 focus-visible:ring-[#3291FF] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-white/10 dark:text-white data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${TRIGGER_SIZES[size]} ${triggerClassName}`
+          }
         >
-          <GlassPopupAnchor popup={popup} />
+          {!isField && <GlassPopupAnchor popup={popup} />}
           <SelectValue className="min-w-0 truncate" />
-          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0 opacity-60">
+          <svg aria-hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="size-4 shrink-0 opacity-55">
             <path d="m6 9 6 6 6-6" />
           </svg>
         </SelectTrigger>
       </div>
       <SelectContent
-        data-glass-popup=""
-        data-glass-skip=""
-        sideOffset={size === 'sm' ? 8 : 12}
-        className={`rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${contentClassName}`}
+        {...(isField
+          ? { 'data-glass-field-popup': '' }
+          : { 'data-glass-popup': '', 'data-glass-skip': '' })}
+        sideOffset={isField ? 6 : size === 'sm' ? 8 : 12}
+        className={
+          isField
+            ? `z-[1000] w-(--anchor-width) min-w-[160px] rounded-2xl border border-black/[0.09] bg-white/90 p-1.5 text-neutral-900 shadow-[0_14px_38px_-10px_rgba(15,23,42,0.20),0_2px_8px_rgba(15,23,42,0.06)] backdrop-blur-2xl backdrop-saturate-150 outline-none dark:border-white/[0.12] dark:bg-[#1a1f28]/92 dark:text-neutral-100 dark:shadow-[0_18px_46px_-10px_rgba(0,0,0,0.68)] ${contentClassName}`
+            : `rounded-3xl p-1.5 text-neutral-900 outline-none data-[glass-tone=dark]:text-white data-[glass-tone=light]:text-neutral-900 ${contentClassName}`
+        }
       >
-        <GlassPopupSurface popup={popup} />
+        {!isField && <GlassPopupSurface popup={popup} />}
         <SelectList className="max-h-72 overflow-y-auto rounded-[18px] outline-none">
           {blocks.map((block, blockIdx) =>
             block.kind === 'single' ? (

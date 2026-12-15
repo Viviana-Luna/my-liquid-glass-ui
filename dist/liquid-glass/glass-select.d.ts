@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { GlassTempo } from './engine';
+import { type GlassFormSurface } from '../extensions/glass-form';
 export type GlassSelectSize = 'sm' | 'md' | 'lg';
 export type GlassSelectOption = {
     value: string;
@@ -8,6 +9,8 @@ export type GlassSelectOption = {
     disabled?: boolean;
 };
 export type GlassSelectProps = {
+    /** 表面材质：位于 `<GlassForm>` 内时默认 `'field'`（克制内凹磨砂槽 + 磨砂浮层菜单），独立使用默认 `'glass'`。 */
+    surface?: GlassFormSurface;
     label?: ReactNode;
     'aria-label'?: string;
     options: readonly GlassSelectOption[];
@@ -24,5 +27,5 @@ export type GlassSelectProps = {
     triggerClassName?: string;
     contentClassName?: string;
 };
-export declare function GlassSelect({ label, 'aria-label': ariaLabel, options, value, defaultValue, onValueChange, placeholder, disabled, name, size, tempo, className, triggerClassName, contentClassName, }: GlassSelectProps): import("react").JSX.Element;
+export declare function GlassSelect({ surface, label, 'aria-label': ariaLabel, options, value, defaultValue, onValueChange, placeholder, disabled, name, size, tempo, className, triggerClassName, contentClassName, }: GlassSelectProps): import("react").JSX.Element;
 export default GlassSelect;

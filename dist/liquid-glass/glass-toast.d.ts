@@ -3,13 +3,26 @@ import { type ComponentProps, type ReactNode } from 'react';
 import { type GlassOptics } from './glass-layer';
 export { createToaster, toast } from '@ui-sdk/react/toast';
 export type { ToastData as GlassToastData } from '@ui-sdk/react/toast';
+export type GlassToastPosition = 'top-left' | 'top-center' | 'top-right' | 'bottom-left' | 'bottom-center' | 'bottom-right';
+export type GlassToastOffset = number | {
+    readonly x?: number;
+    readonly y?: number;
+    readonly top?: number;
+    readonly bottom?: number;
+    readonly left?: number;
+    readonly right?: number;
+};
 export type GlassToasterProps = {
     /** Renders each toast, with `GlassToast` and its parts. Left out, every toast is a `GlassToast` with its icon, title, description, cancel button and action. */
     children?: (toast: ToastData<ReactNode>, item: ToastItem<ReactNode>) => ReactNode;
     /** The page leans in towards a toast as it arrives, and ripples as it lets go (default `true`). `false` leaves the page still. */
     gather?: boolean;
-    /** How far the stack keeps from the edges of the screen, in px (default 16). */
-    offset?: number;
+    /** Unified screen corner or center preset (defaults to `'top-right'` when `position`, `side`, and `align` are omitted). */
+    position?: GlassToastPosition;
+    /** How far the stack keeps from the edges of the screen, in px or per-axis `{ x, y }` / edge overrides (default 16). */
+    offset?: GlassToastOffset;
+    /** Whether the expanded list header renders backdrop haze behind itself (defaults to `true` only when `title` is provided). */
+    haze?: boolean;
     /** A name for the list, shown at the start of its header while the stack is open (Notifications, an app's name). Left out, the header is its two buttons alone. */
     title?: ReactNode;
     /** The words on the header's buttons, in the page's language (default `{ less: 'Show less', clear: 'Clear' }`). */
@@ -96,7 +109,7 @@ export declare const LEAVE: {
  * from anywhere. It stands in the top layer, 16 px from the edges of the screen: at the end of the top
  * edge (the top right corner), or on the side and the end you give it.
  */
-export declare function GlassToaster({ children, gather, offset, title, labels, tint, blur, optics, className, side, align, expanded, toaster, ...rest }: GlassToasterProps): import("react").JSX.Element;
+export declare function GlassToaster({ children, gather, position, offset, haze, title, labels, tint, blur, optics, className, side, align, expanded, toaster, ...rest }: GlassToasterProps): import("react").JSX.Element;
 /** One toast: a pane of glass in the stack. Inside a `GlassToaster` only. */
 export declare function GlassToast({ children, icon, className, ...rest }: GlassToastProps): import("react").JSX.Element;
 /** The toast's title (a `div`); its `title` when it has no children. Put it in a column with the description. */
